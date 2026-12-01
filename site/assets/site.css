@@ -219,6 +219,9 @@ main:focus { outline: none; }
   white-space: nowrap;
 }
 .wordmark a, a.wordmark { color: var(--ink); text-decoration: none; }
+.tagline { padding-top: 6px; font: 400 0.875rem/1.45 var(--sans); color: var(--ink-2); text-wrap: pretty; }
+.tagline a { color: var(--ink); font-weight: 600; text-decoration: underline; text-decoration-color: var(--rule-strong); text-underline-offset: 3px; white-space: nowrap; }
+.tagline a:hover { text-decoration-color: currentColor; }
 .mast-sub {
   display: flex; align-items: baseline; justify-content: space-between; gap: 12px;
   padding-top: 8px; padding-bottom: 12px;
