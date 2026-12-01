@@ -5,7 +5,7 @@
 //   New tools: "Show HN" launches with the most points in the last 3 days (HN Algolia API).
 import type { ModelItem, RepoItem, TechPanel, ToolItem } from "../../site/types.ts";
 import { type CostMeter, type JsonRequest, WRITER_MODEL, callJson } from "../llm.ts";
-import { fetchText, log, mapLimit, stripHtml } from "../util.ts";
+import { UA_SHORT, fetchText, log, mapLimit, stripHtml } from "../util.ts";
 
 interface Candidate {
   id: string;
@@ -17,7 +17,7 @@ interface Candidate {
 
 async function getJson<T>(url: string, headers: Record<string, string> = {}): Promise<T> {
   const r = await fetch(url, {
-    headers: { "user-agent": "MeasuredEditionReader/0.1 (personal news reader)", accept: "application/json", ...headers },
+    headers: { "user-agent": UA_SHORT, accept: "application/json", ...headers },
     signal: AbortSignal.timeout(30_000),
   });
   if (!r.ok) throw new Error(`${r.status} ${url}`);
@@ -91,7 +91,7 @@ async function githubRepos(): Promise<{ repos: Omit<RepoItem, "what">[]; cands: 
     let excerpt = "";
     try {
       const res = await fetch(`https://api.github.com/repos/${r.full_name}/readme`, {
-        headers: { ...githubHeaders(), accept: "application/vnd.github.raw", "user-agent": "MeasuredEditionReader/0.1 (personal news reader)" },
+        headers: { ...githubHeaders(), accept: "application/vnd.github.raw", "user-agent": UA_SHORT },
         signal: AbortSignal.timeout(20_000),
       });
       if (res.ok) excerpt = readmeExcerpt(await res.text());

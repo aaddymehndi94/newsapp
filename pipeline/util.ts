@@ -2,7 +2,9 @@ import fs from "node:fs";
 import path from "node:path";
 
 // Honest, identifiable user agent. If a site refuses it, we respect that and drop the site.
-export const UA = "Mozilla/5.0 (compatible; MeasuredEditionReader/0.1; personal news reader)";
+/** Says who we are and links to the page that explains the reader and how to block it. */
+export const UA = "Mozilla/5.0 (compatible; MeasuredEditionReader/0.2; +https://measurededition.com/sources/#reader)";
+export const UA_SHORT = "MeasuredEditionReader/0.2 (+https://measurededition.com/sources/#reader)";
 
 export async function fetchText(
   url: string,

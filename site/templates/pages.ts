@@ -173,6 +173,14 @@ export function renderSources(ctx: SiteCtx): string {
     bodyClass: "page-standards page-sources",
     parts: [
       {
+        heading: `<span id="reader">How we read outlets’ sites</span>`,
+        paras: [
+          "Our reader identifies itself as MeasuredEditionReader, with a link to this page. Once a day, at about 3:30 am India time, it reads outlets’ public RSS feeds and news sitemaps, then the free pages they list. It never gets round a paywall or a login, never pretends to be a browser or a person, and stops at a site that refuses it.",
+          "From 3 December 2026 it follows the robots.txt rules a site sets for all crawlers or for MeasuredEditionReader. A site that doesn’t want to be read can add <code>User-agent: MeasuredEditionReader</code> followed by <code>Disallow: /</code>.",
+          "It uses what a story needs: the headline, the link and the passages to write from and check against. Pages aren’t stored once the edition is made, and every story credits and links the outlets it draws on.",
+        ],
+      },
+      {
         heading: "About the leaning marks",
         paras: [
           "Leanings are rough guides to an outlet’s editorial stance (from AllSides and Media Bias ratings where they exist, and common perception for Indian outlets), not a judgement of accuracy. In India, closeness to the government and owners’ interests often matter more than left and right, which is why owners and tiers count for more in how we choose sources.",
