@@ -5,14 +5,20 @@
 //
 // "time" charts draw columns, oldest to newest, the newest in full ink (it is usually the news);
 // "compare" charts draw horizontal bars. Any negative value draws horizontal bars from a zero line.
+//
+// The site's Content-Security-Policy allows no inline style attributes, so sizes are classes in
+// 1% steps (p-0…p-100 for length, o-0…o-100 for a bar's offset, n-3…n-8 for the column count),
+// defined in site.css.
 
 import type { StoryChart } from "../types.ts";
 import { esc } from "./helpers.ts";
 
 const nf = new Intl.NumberFormat("en-IN", { maximumFractionDigits: 3 });
+const pct = (x: number) => Math.max(0, Math.min(100, Math.round(x * 100)));
 
 export function chartValue(c: StoryChart, v: number): string {
-  return c.unit.trim() === "%" ? `${nf.format(v)}%` : nf.format(v);
+  const n = nf.format(v).replace(/^-/, "−");
+  return c.unit.trim() === "%" ? `${n}%` : n;
 }
 
 function caption(c: StoryChart): string {
@@ -31,9 +37,9 @@ function table(c: StoryChart): string {
 function columns(c: StoryChart): string {
   const max = Math.max(...c.points.map((p) => p.value)) || 1;
   const last = c.points.length - 1;
-  return `<div class="chart-cols" aria-hidden="true" style="--n:${c.points.length}">${c.points
+  return `<div class="chart-cols n-${c.points.length}" aria-hidden="true">${c.points
     .map(
-      (p, i) => `<div class="chart-col${i === last ? " is-key" : ""}" title="${esc(`${p.label}: ${chartValue(c, p.value)}`)}"><span class="chart-well"><span class="chart-val">${esc(chartValue(c, p.value))}</span><span class="chart-colbar" style="--h:${(p.value / max).toFixed(3)}"></span></span><span class="chart-lab">${esc(p.label)}</span></div>`,
+      (p, i) => `<div class="chart-col${i === last ? " is-key" : ""}" title="${esc(`${p.label}: ${chartValue(c, p.value)}`)}"><span class="chart-well"><span class="chart-val">${esc(chartValue(c, p.value))}</span><span class="chart-colbar p-${pct(p.value / max)}"></span></span><span class="chart-lab">${esc(p.label)}</span></div>`,
     )
     .join("")}</div>`;
 }
@@ -45,10 +51,10 @@ function bars(c: StoryChart): string {
   const zero = ((0 - lo) / span) * 100;
   return `<div class="chart-bars${lo < 0 ? " has-neg" : ""}" aria-hidden="true">${c.points
     .map((p) => {
-      const w = (Math.abs(p.value) / span) * 100;
-      const left = p.value < 0 ? zero - w : zero;
-      return `<div class="chart-row" title="${esc(`${p.label}: ${chartValue(c, p.value)}`)}"><span class="chart-lab">${esc(p.label)}</span><span class="chart-track"><span class="chart-bar${p.value < 0 ? " is-neg" : ""}" style="left:${left.toFixed(1)}%;width:${w.toFixed(1)}%"></span>${
-        lo < 0 ? `<span class="chart-zero" style="left:${zero.toFixed(1)}%"></span>` : ""
+      const w = Math.abs(p.value) / span;
+      const left = p.value < 0 ? zero / 100 - w : zero / 100;
+      return `<div class="chart-row" title="${esc(`${p.label}: ${chartValue(c, p.value)}`)}"><span class="chart-lab">${esc(p.label)}</span><span class="chart-track"><span class="chart-bar p-${pct(w)} o-${pct(left)}${p.value < 0 ? " is-neg" : ""}"></span>${
+        lo < 0 ? `<span class="chart-zero o-${pct(zero / 100)}"></span>` : ""
       }</span><span class="chart-val">${esc(chartValue(c, p.value))}</span></div>`;
     })
     .join("")}</div>`;

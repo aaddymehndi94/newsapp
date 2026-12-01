@@ -13,6 +13,7 @@ import { fileURLToPath } from "node:url";
 import { parseEdition } from "./schema.ts";
 import { renderArticle } from "./templates/article.ts";
 import { relatedIndex } from "./templates/related.ts";
+import { INDEXNOW_KEY, rssFile } from "./feed.ts";
 import { renderArchive, renderNotFound } from "./templates/archive.ts";
 import { renderFront } from "./templates/front.ts";
 import { renderStandards } from "./templates/standards.ts";
@@ -238,7 +239,11 @@ export async function buildSite(opts: BuildOptions): Promise<BuildResult> {
   // Fixture builds (invented stories) stay out of search; real editions are open to it.
   const robots = sample ? "User-agent: *\nDisallow: /\n" : `User-agent: *\nAllow: /\n\nSitemap: ${SITE_ORIGIN}/sitemap.xml\n`;
   await writeFile(path.join(opts.outDir, "robots.txt"), robots);
-  if (!sample) await writeFile(path.join(opts.outDir, "sitemap.xml"), sitemapFile(editions, latest));
+  if (!sample) {
+    await writeFile(path.join(opts.outDir, "sitemap.xml"), sitemapFile(editions, latest));
+    await writeFile(path.join(opts.outDir, "feed.xml"), rssFile(editions));
+    await writeFile(path.join(opts.outDir, `${INDEXNOW_KEY}.txt`), INDEXNOW_KEY);
+  }
   await writeFile(path.join(opts.outDir, "_headers"), headersFile(sample));
 
   return { editions: editions.map((e) => e.id), pages, warnings };

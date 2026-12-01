@@ -102,6 +102,7 @@ ${o.ctx.sample ? "" : shareTags(o)}
 <meta name="theme-color" content="${THEME_COLORS.light}" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="${THEME_COLORS.dark}" media="(prefers-color-scheme: dark)">
 <link rel="icon" href="/assets/favicon.svg" type="image/svg+xml">
+${o.ctx.sample ? "" : `<link rel="alternate" type="application/rss+xml" title="Measured Edition" href="/feed.xml">`}
 <script>${HEAD_SCRIPT}</script>
 ${preloads}
 <link rel="stylesheet" href="${o.ctx.css}">
@@ -211,6 +212,7 @@ function footer(ctx: SiteCtx): string {
 <a href="/sources/">Our sources</a>
 <a href="/corrections/">Corrections</a>
 <a href="/privacy/">Privacy</a>
+<a href="/feed.xml">RSS feed</a>
 </nav>
 </div>
 </footer>`;
