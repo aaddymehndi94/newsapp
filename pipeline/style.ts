@@ -58,7 +58,8 @@ Facts
 - When sources disagree on a fact (a death toll, who said what), say so plainly and attribute each version.
 - Quotes: use sparingly, word-for-word from the sources, with the speaker named. Never invent or tidy a quote.
 - Numbers: keep the units the sources use (lakh, crore, ₹, $). Do not convert currencies or compute new figures. At most three figures in a sentence.
-- Times and dates: say "on Monday" / "on November 23", not "today" or "yesterday".
+- Times and dates: say "on Monday" / "on November 23", not "today" or "yesterday". Each source has its own published date, and its "yesterday", "last week" or "last month" counts from that date, not from the edition's. Name the date or month itself ("on November 30", "in October"); never write "last month", "this month", "last week" or "next week".
+- Firsts and records: write that something is the first, the only, a record, or the biggest since some year only when a source says so, and keep that source's exact qualifiers ("the first former Asian head of state", never just "the first head of state"). Never add such a claim from the CONTEXT or from your own knowledge.
 
 Fairness
 - Police, ministries, agencies and "government sources" are parties to a story, not referees: report what they say as their account, beside the account of the people they act against.
@@ -173,3 +174,85 @@ export function readingGrade(text: string): number {
 /** Stories about the company whose AI writes this site carry a disclosure. */
 export const ABOUT_ANTHROPIC = /\bAnthropic\b|\bClaude (AI|chatbot|models?|Opus|Sonnet|Haiku|Code)\b/;
 export const DISCLOSURE = "Measured Edition is written and edited with Claude, an AI made by Anthropic.";
+
+// ───────────── claims a reader can check: relative dates and "first / only / record" ─────────────
+// Two errors reached the 1 Dec 2026 edition: a source's "last month" (written in November, so
+// October) was repeated in December, and "the first Asian leader tried at the ICC" lost its
+// "Asian". Both are cheap to catch without any lookup.
+
+/** Months and weeks counted from a source's own date go stale; "this week" names the edition's week. */
+const RELATIVE_DATE = /\b(last|next|earlier this|later this|this) (month|year)\b|\b(last|next) week\b/gi;
+
+/** Relative months, years and weeks in our copy (outside quotes), as one revision note. */
+export function findDateProblems(text: string, editionMonth = new Date().getMonth()): string[] {
+  const found = new Set<string>();
+  for (const m of outsideQuotes(text).matchAll(RELATIVE_DATE)) {
+    const phrase = m[0].toLowerCase();
+    // "this year" / "last year" only go wrong across New Year: check them in January alone.
+    if (/\byear$/.test(phrase) && editionMonth !== 0) continue;
+    found.add(phrase);
+  }
+  if (!found.size) return [];
+  return [`relative date (${[...found].map((p) => `"${p}"`).join(", ")}): the sources were written on other days, so name the month or the date they give ("in October", "on October 7"); if they give none, drop the time reference`];
+}
+
+/** Ordinal uses of "the first …" that make no claim. */
+const ORDINAL = "day|days|time|half|quarter|round|test|match|phase|stage|week|weeks|month|months|year|years|two|three|four|five|six|ten|case|cases|hearing|session|innings|game|games|set|leg|batch|step|part|instalment|tranche|edition|season|draft|reading|list|page|wave|dose|semester|term|over|overs|hour|hours|minute|minutes|bench|chapter|episode";
+const SUPER = "first|only|largest|biggest|highest|lowest|longest|oldest|youngest|deadliest|worst";
+const CLAIM = new RegExp(
+  String.raw`\b(?:first[- ]ever|for the first time|(?:is|was|be|become|became|becomes|marks|marked) the (?:${SUPER})\b|the first (?!(?:${ORDINAL})\b)[\p{L}-]+(?: [\p{L}-]+){0,4} (?:to|since|ever|in history|of its kind)\b|the only [\p{L}-]+(?: [\p{L}-]+){0,3} (?:to|in|of)\b|(?:a|new) record\b|record[- ](?:high|low|levels?)|all-time (?:high|low)|(?:largest|biggest|highest|lowest|longest|worst|deadliest|fastest|strongest|weakest)\b[^.;]{0,30}\b(?:ever|since|in history|on record|in \d+ years|of all time))`,
+  "giu",
+);
+const KEYWORD = new RegExp(String.raw`\b(${SUPER}|record|all-time|fastest|strongest|weakest)\b`, "i");
+const FILLER = new Set("a an the of to in on at for by its his her their this that such and is was be as with from into than also it".split(" "));
+/** Words a source may put next to a claim that narrow it ("first Asian", "only woman"). */
+const QUALIFIER = /^(woman|women|female|male|sitting|serving|private|privately|commercial|solo|foreign|domestic|non|elected|black|indigenous|dalit|tribal|state|regional|national|global|indian|asian|african|european|arab|muslim|hindu|christian|sikh)$/;
+
+const claimWords = (t: string) => t.toLowerCase().replace(/[‘’]/g, "'").replace(/[^\p{L}\p{N}' -]+/gu, " ").split(/[\s-]+/).filter(Boolean);
+
+/**
+ * "First / only / record / biggest since" claims in our copy that no source makes, or that drop a
+ * qualifier a source gives (a capitalised word or a word like "woman" right after the keyword).
+ * Sources should include everything the writer was given (reports and context).
+ */
+export function findClaimProblems(text: string, sources: string[]): string[] {
+  const problems: string[] = [];
+  const srcWords = sources.map((s) => {
+    const raw = s.replace(/[‘’]/g, "'").split(/[\s-]+/).filter(Boolean);
+    return raw.map((w) => ({ w: w.toLowerCase().replace(/[^\p{L}\p{N}']+/gu, ""), cap: /^\p{Lu}/u.test(w.replace(/^[^\p{L}\p{N}]+/u, "")) })).filter((x) => x.w);
+  });
+  for (const sentence of outsideQuotes(text).split(/(?<=[.!?])\s+/)) {
+    CLAIM.lastIndex = 0;
+    const m = CLAIM.exec(sentence);
+    if (!m) continue;
+    const ours = claimWords(sentence);
+    const oursSet = new Set(ours);
+    const kwMatch = KEYWORD.exec(m[0]);
+    const kw = (kwMatch?.[1] ?? "first").toLowerCase();
+    const kwAt = ours.indexOf(kw, Math.max(0, ours.length - claimWords(sentence.slice(m.index)).length));
+    const after = ours.slice(kwAt + 1).filter((w) => !FILLER.has(w)).slice(0, 3);
+    let supported = false;
+    let narrower: string | undefined;
+    for (const sw of srcWords) {
+      for (let i = 0; i < sw.length && !supported; i++) {
+        if (sw[i].w !== kw) continue;
+        const win = sw.slice(i + 1, i + 9);
+        const hits = after.filter((a) => win.some((x) => x.w === a));
+        if (after.length && !hits.length) continue;
+        const near = win.slice(0, 4);
+        const extra = near.filter((x) => !FILLER.has(x.w) && !oursSet.has(x.w) && (x.cap || QUALIFIER.test(x.w)) && !/^\d/.test(x.w));
+        if (extra.length) narrower ??= `${kw} ${near.map((x) => x.w).join(" ")}`;
+        else supported = true;
+      }
+      if (supported) break;
+    }
+    if (supported) continue;
+    const snippet = sentence.trim().slice(0, 110);
+    problems.push(
+      narrower
+        ? `"${kw}" claim drops a source's qualifier (a source says "${narrower}…"; we say "${snippet}"): keep the source's exact qualifiers or drop the claim`
+        : `"${kw}" claim no source makes ("${snippet}"): drop it, or state it exactly as a source does`,
+    );
+  }
+  return problems;
+}

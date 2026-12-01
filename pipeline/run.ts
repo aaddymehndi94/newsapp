@@ -8,10 +8,10 @@ import { type FeedItem, gatherAll, linkRepublished } from "./feeds.ts";
 import { budgetItems, windowHours } from "./budget.ts";
 import { findCoverage } from "./coverage.ts";
 import { type PageInfo, readPage } from "./enrich.ts";
-import { type Slate, type SlatePick, CITY_SECTIONS, SECTION_IDS, SECTION_NAMES, buildEditorRequest, cleanSlate, planEdition, unalias } from "./editor.ts";
+import { type Slate, type SlatePick, CITY_SECTIONS, SECTION_IDS, SECTION_NAMES, buildEditorRequest, cleanSlate, planEdition, spreadFirstSources, unalias } from "./editor.ts";
 import { type WrittenStory, buildRevisionRequest, buildWriterRequest, sourceDocs, storyCustomId, storyText } from "./writer.ts";
 import { CostMeter, type JsonResult, callJson, runBatch } from "./llm.ts";
-import { ABOUT_ANTHROPIC, DISCLOSURE, findAiTells, findCopyProblems, readingGrade } from "./style.ts";
+import { ABOUT_ANTHROPIC, DISCLOSURE, findAiTells, findClaimProblems, findCopyProblems, findDateProblems, readingGrade } from "./style.ts";
 import { contextBlock, matchPast, pastStories, wikiLead } from "./context.ts";
 import { type UnderReported, underReported } from "./underreported.ts";
 import { type ImageCandidate, type StoryImage, chooseOutletImage, wikimediaImage } from "./images.ts";
@@ -266,6 +266,10 @@ async function main() {
     }
   }
   picks = picks.filter((p) => material(p) >= 500);
+  // The owner cap ran when the slate was cleaned, before the coverage search and the reserves
+  // brought in other outlets; run it again so no owner leads more than about one story in seven
+  // where another outlet can lead (the promise on /standards/).
+  spreadFirstSources(picks, items);
   writeJson(pagesFile, Object.fromEntries(pageCache));
 
   // 4a. The daily under-reported piece (part 4) runs alongside the writing. Saved, "none" too.
@@ -283,6 +287,7 @@ async function main() {
         deadline: new Date(Math.max(publishAt.getTime() - 10 * 60e3, Date.now() + 40 * 60e3)),
         workDir: WORK,
         editionLabel,
+        pastHeadlines: pastStories(EDITIONS, date).map((s) => s.headline),
       }).then((r) => {
         writeJson(urFile, r ?? { none: true });
         return r;
@@ -341,12 +346,19 @@ async function main() {
   log(`written ${written.size}/${picks.length}, cost so far $${meter.total.toFixed(3)}`);
 
   // 5. Style and copy checks → one revision for stories with problems (machine-sounding words,
-  // talk about sources, an outlet named over and over, copied wording, crowded figures). At most
+  // talk about sources, an outlet named over and over, copied wording, crowded figures, relative
+  // dates that go stale, "first / only / record" claims no source makes). At most
   // 25 a day, the worst first, so a bad day can't double the bill.
   const problems = (p: SlatePick, w: WrittenStory) => {
     const srcs = p.itemIds.map((id) => pageCache.get(id)?.text ?? "").filter(Boolean);
     const outlets = p.itemIds.map((id) => canonicalOutlet(items.get(id)?.outlet ?? "")).filter(Boolean);
-    return [...findAiTells(storyText(w)), ...findCopyProblems(w.body.join("\n"), srcs, outlets)];
+    const given = [docsFor(p), contextFor(p)];
+    return [
+      ...findAiTells(storyText(w)),
+      ...findCopyProblems(w.body.join("\n"), srcs, outlets),
+      ...findDateProblems(storyText(w), Number(date.slice(5, 7)) - 1),
+      ...findClaimProblems(storyText(w), given),
+    ];
   };
   const flagged = picks
     .filter((p) => written.has(p.key) && !fs.existsSync(path.join(storiesDir, `${p.key}.revised`)))

@@ -41,9 +41,11 @@ export interface Candidate {
  * Items from independent outlets that no mainstream outlet in our library reported and that the
  * edition hasn't picked, most promising first (words that point to records: RTI, data, order…).
  */
-export function findCandidates(library: FeedItem[], picks: SlatePick[], items: Map<string, FeedItem>, max = 12): Candidate[] {
+export function findCandidates(library: FeedItem[], picks: SlatePick[], items: Map<string, FeedItem>, max = 12, pastHeadlines: string[] = []): Candidate[] {
   const picked = new Set(picks.flatMap((p) => p.itemIds));
-  const pickedTitles = picks.flatMap((p) => [p.workingHeadline, ...p.itemIds.map((id) => items.get(id)?.title ?? "")]).filter(Boolean);
+  // Today's picks and our own stories from the last two weeks: a subject we have already run is
+  // not under-reported by us (the 29 Nov piece repeated a story from 27 Nov).
+  const pickedTitles = [...picks.flatMap((p) => [p.workingHeadline, ...p.itemIds.map((id) => items.get(id)?.title ?? "")]), ...pastHeadlines].filter(Boolean);
   const mainstream = library.filter((it) => MAINSTREAM.has(canonicalOutlet(it.outlet)));
   const out: Candidate[] = [];
   const seen = new Set<string>();
@@ -177,9 +179,11 @@ export async function underReported(opts: {
   deadline: Date;
   workDir: string;
   editionLabel: string;
+  /** Our headlines from the last 14 days, so a subject we ran isn't offered again. */
+  pastHeadlines?: string[];
 }): Promise<UnderReported | undefined> {
   try {
-    const cands = findCandidates(opts.library, opts.picks, opts.items);
+    const cands = findCandidates(opts.library, opts.picks, opts.items, 12, opts.pastHeadlines);
     log(`under-reported: ${cands.length} candidates no mainstream outlet ran`);
     if (!cands.length) return undefined;
     const pages = new Map<string, PageInfo>();
