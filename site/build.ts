@@ -12,6 +12,7 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { parseEdition } from "./schema.ts";
 import { renderArticle } from "./templates/article.ts";
+import { relatedIndex } from "./templates/related.ts";
 import { renderArchive, renderNotFound } from "./templates/archive.ts";
 import { renderFront } from "./templates/front.ts";
 import { renderStandards } from "./templates/standards.ts";
@@ -211,7 +212,7 @@ export async function buildSite(opts: BuildOptions): Promise<BuildResult> {
   const assets = await writeAssets(opts.outDir);
   const latest = editions[editions.length - 1];
   const sample = editions.some((e) => e.fixture === true);
-  const ctx: SiteCtx = { editions, latest, sample, ...assets };
+  const ctx: SiteCtx = { editions, latest, sample, ...assets, related: relatedIndex(editions) };
   if (!sample && opts.cards !== false) ctx.cards = await writeCards(opts.outDir, editions);
 
   let pages = 0;

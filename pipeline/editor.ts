@@ -245,6 +245,8 @@ export function buildEditorRequest(opts: {
   items: FeedItem[];
   videos: VideoItem[];
   previousHeadlines: string[];
+  /** Running stories from recent editions ("id: latest headline"), so their ids carry over. */
+  recentSagas?: string[];
   editionLabel: string;
 }): { req: JsonRequest; aliases: Map<string, string> } {
   const listing = formatItems(opts.items);
@@ -252,7 +254,7 @@ export function buildEditorRequest(opts: {
 
 PREVIOUS EDITION HEADLINES
 ${opts.previousHeadlines.length ? opts.previousHeadlines.map((h) => `- ${h}`).join("\n") : "(none)"}
-
+${opts.recentSagas?.length ? `\nRUNNING STORIES IN RECENT EDITIONS (saga id: latest headline). A new development in one of these keeps its id.\n${opts.recentSagas.map((x) => `- ${x}`).join("\n")}\n` : ""}
 VIDEOS AVAILABLE (news channel uploads)
 ${opts.videos.map((v) => `${v.id} ${v.channel}: ${v.title}`).join("\n") || "(none)"}
 

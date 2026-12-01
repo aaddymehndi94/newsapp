@@ -57,6 +57,7 @@ export const StorySchema = z.looseObject({
   keyFacts: z.array(z.string()).default([]),
   background: z.string().optional(),
   storySoFar: z.boolean().optional().catch(undefined),
+  saga: z.string().regex(/^[a-z0-9-]{1,80}$/).optional().catch(undefined),
   whyItMatters: z.string().optional(),
   whatNext: z.string().optional(),
   notChecked: z.string().optional(),
@@ -74,6 +75,16 @@ export const StorySchema = z.looseObject({
   developing: z.boolean().optional(),
   // A bad image or video should cost the story its picture, not its place in the edition.
   image: ImageSchema.optional().catch(undefined),
+  chart: z
+    .looseObject({
+      title: z.string().min(1),
+      unit: z.string().default(""),
+      kind: z.enum(["time", "compare"]).catch("compare"),
+      points: z.array(z.looseObject({ label: z.string().min(1), value: z.number().refine(Number.isFinite) })).min(3).max(8),
+      note: z.string().default(""),
+    })
+    .optional()
+    .catch(undefined),
   video: VideoSchema.optional().catch(undefined),
   sources: z.array(z.unknown()).default([]),
   tags: z.array(z.string()).default([]),

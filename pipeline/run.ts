@@ -11,7 +11,7 @@ import { type PageInfo, readPage } from "./enrich.ts";
 import { type Slate, type SlatePick, CITY_SECTIONS, SECTION_IDS, SECTION_NAMES, buildEditorRequest, cleanSlate, planEdition, spreadFirstSources, unalias } from "./editor.ts";
 import { type WrittenStory, buildRevisionRequest, buildWriterRequest, sourceDocs, storyCustomId, storyText } from "./writer.ts";
 import { CostMeter, type JsonResult, callJson, runBatch } from "./llm.ts";
-import { ABOUT_ANTHROPIC, DISCLOSURE, findAiTells, findClaimProblems, findCopyProblems, findDateProblems, findNumberProblems, findStockLines, findWeekdayProblems, readingGrade } from "./style.ts";
+import { ABOUT_ANTHROPIC, DISCLOSURE, findAiTells, findClaimProblems, findCopyProblems, findDateProblems, findNumberProblems, findStockLines, findWeekdayProblems, readingGrade, checkedChart } from "./style.ts";
 import { contextBlock, matchPast, pastStories, wikiLead } from "./context.ts";
 import { fixSlate, pastSourceUrls, strayItems } from "./repeats.ts";
 import { type UnderReported, underReported } from "./underreported.ts";
@@ -105,6 +105,17 @@ function previousHeadlines(): string[] {
   return previousEdition()?.stories.map((s) => s.headline) ?? [];
 }
 
+/** Running stories of the last week, newest first: "saga-id: latest headline". */
+function recentSagas(): string[] {
+  const seen = new Map<string, string>();
+  const files = fs.existsSync(EDITIONS) ? fs.readdirSync(EDITIONS).filter((f) => f.endsWith(".json") && f.slice(0, 10) < date).sort().reverse().slice(0, 7) : [];
+  for (const f of files) {
+    const ed = readJson<{ stories?: { saga?: string; headline: string }[] }>(path.join(EDITIONS, f));
+    for (const st of ed?.stories ?? []) if (st.saga && !seen.has(st.saga)) seen.set(st.saga, st.headline);
+  }
+  return [...seen].slice(0, 40).map(([id, h]) => `${id}: ${h}`);
+}
+
 /** When the last edition read its feeds (older editions only record when they were published). */
 function lastGather(): number | undefined {
   const ed = previousEdition();
@@ -152,7 +163,7 @@ async function main() {
   // 2. Editor
   let slate = cached<Slate>("slate.json");
   if (!slate) {
-    const { req, aliases } = buildEditorRequest({ items: gathered.items, videos, previousHeadlines: previousHeadlines(), editionLabel });
+    const { req, aliases } = buildEditorRequest({ items: gathered.items, videos, previousHeadlines: previousHeadlines(), recentSagas: recentSagas(), editionLabel });
     log(`editor: asking ${req.model} (${req.user.length} chars)…`);
     // Batch (half price). The owner prefers cost to punctuality, so wait until 40 minutes before
     // publication (at least 25 minutes) before paying full price for a direct call. On
@@ -495,6 +506,8 @@ async function main() {
         background: w.background,
         // On a running story the background is "The story so far", shown before the body.
         storySoFar: !!p.saga && !!w.background?.trim(),
+        // The running story's id links its stories across editions ("Earlier coverage").
+        saga: p.saga || undefined,
         whatNext: w.whatNext ?? "",
         disclosure: ABOUT_ANTHROPIC.test(`${w.headline}\n${w.body.join("\n")}`) ? DISCLOSURE : undefined,
         readingGrade: readingGrade(w.body.join(" ")),
@@ -502,6 +515,8 @@ async function main() {
         dateline: w.dateline,
         developing: w.developing,
         image: img,
+        // Drawn on the site only when every value is a figure the sources print.
+        chart: checkedChart(w.chart, [docsFor(p), contextFor(p)]),
         video: v ? { youtubeId: v.youtubeId, title: v.title, channel: v.channel } : undefined,
         // One entry per outlet: a second report from the same outlet is not a second source.
         sources: p.itemIds
@@ -533,6 +548,7 @@ async function main() {
       keyFacts: w.keyFacts,
       background: w.background,
       storySoFar: false,
+      saga: undefined,
       whatNext: w.whatNext,
       disclosure: undefined,
       readingGrade: readingGrade(w.body.join(" ")),
@@ -540,6 +556,7 @@ async function main() {
       dateline: w.dateline,
       developing: false,
       image: urImage,
+      chart: undefined,
       video: undefined,
       sources: [{ outlet, title: ur.item.title, url: ur.item.link, leaning: leaningFor(ur.item.outlet) ?? ur.item.leaning }],
       tags: w.tags,

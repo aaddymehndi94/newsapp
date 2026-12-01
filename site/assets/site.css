@@ -869,3 +869,35 @@ a.source-title:hover { text-decoration-color: currentColor; }
 /* ---------- byline ---------- */
 .byline { margin-top: 10px; font: 400 0.875rem/1.45 var(--sans); color: var(--ink-3); }
 .byline a { color: inherit; text-underline-offset: 2px; }
+
+/* ---------- story charts (site/templates/chart.ts) ---------- */
+.chart { margin: 28px 0; padding: 16px 0 4px; border-top: 2px solid var(--ink); font-family: var(--sans); }
+.chart-cap { display: grid; gap: 2px; margin-bottom: 14px; }
+.chart-title { font: 700 1rem/1.3 var(--sans); color: var(--ink); }
+.chart-note { font-size: 0.8125rem; color: var(--ink-3); }
+.chart-val { font: 600 0.8125rem/1.2 var(--sans); color: var(--ink); }
+.chart-lab { font-size: 0.8125rem; line-height: 1.25; color: var(--ink-2); }
+/* columns: one measure over time */
+.chart-cols { display: grid; grid-template-columns: repeat(var(--n), minmax(0, 1fr)); gap: 8px; align-items: end; height: 190px; }
+.chart-col { display: flex; flex-direction: column; align-items: center; height: 100%; min-width: 0; gap: 6px; }
+.chart-well { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; gap: 4px; width: 100%; border-bottom: 1px solid var(--rule-strong); }
+.chart-colbar { display: block; width: 100%; max-width: 24px; min-height: 2px; height: calc((100% - 1.5em) * var(--h)); border-radius: 4px 4px 0 0; background: var(--ink-3); }
+.chart-col.is-key .chart-colbar { background: var(--ink); }
+.chart-col .chart-lab { height: 2.5em; text-align: center; overflow-wrap: anywhere; }
+/* bars: things side by side */
+.chart-bars { display: grid; gap: 10px; }
+.chart-row { display: grid; grid-template-columns: minmax(0, 9rem) minmax(0, 1fr) auto; gap: 10px; align-items: center; }
+.chart-track { position: relative; height: 18px; }
+.chart-bar { position: absolute; top: 0; bottom: 0; min-width: 2px; border-radius: 0 4px 4px 0; background: var(--ink-2); }
+.chart-bar.is-neg { border-radius: 4px 0 0 4px; }
+.chart-zero { position: absolute; top: -3px; bottom: -3px; width: 1px; background: var(--rule-strong); }
+.chart-row .chart-lab { text-align: right; }
+@media (max-width: 420px) { .chart-row { grid-template-columns: minmax(0, 6.5rem) minmax(0, 1fr) auto; } }
+
+/* ---------- earlier on this story (site/templates/related.ts) ---------- */
+.thread { list-style: none; margin: 0; padding: 0; display: grid; gap: 0; }
+.thread li { display: grid; grid-template-columns: 4.5rem minmax(0, 1fr); gap: 12px; padding: 12px 0; border-top: 1px solid var(--rule); font-family: var(--sans); }
+.thread li:first-child { border-top: 0; padding-top: 4px; }
+.thread time { font-size: 0.8125rem; line-height: 1.45; color: var(--ink-3); font-weight: 600; }
+.thread a { font: 600 1rem/1.35 var(--serif); color: var(--ink); text-decoration: none; }
+.thread a:hover, .thread a:focus-visible { text-decoration: underline; text-underline-offset: 3px; }

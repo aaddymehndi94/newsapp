@@ -2,6 +2,7 @@
 // then more to read so the reader never has to go back to keep going.
 
 import type { Edition, Story } from "../types.ts";
+import { renderChart } from "./chart.ts";
 import { rowStory } from "./front.ts";
 import type { SiteCtx } from "./layout.ts";
 import { ICON_BACK, SITE_ORIGIN, cardPath, page, slimMasthead } from "./layout.ts";
@@ -86,7 +87,9 @@ function video(s: Story): string {
 /** On a running story: who's who and what came before, ahead of today's news. */
 function storySoFar(s: Story): string {
   if (!s.storySoFar || !has(s.background)) return "";
-  return `<section class="sofar" aria-labelledby="sofar-h"><h2 class="box-title" id="sofar-h">The story so far</h2>${paragraphs(s.background)}</section>`;
+  // The writer sometimes opens with the heading itself ("The story so far: …").
+  const text = s.background.replace(/^\s*(?:the\s+)?story\s+so\s+far\s*[:.—–-]\s*/i, "").replace(/^\p{Ll}/u, (c) => c.toUpperCase());
+  return `<section class="sofar" aria-labelledby="sofar-h"><h2 class="box-title" id="sofar-h">The story so far</h2>${paragraphs(text)}</section>`;
 }
 
 function context(s: Story): string {
@@ -95,6 +98,23 @@ function context(s: Story): string {
   if (has(s.background) && !s.storySoFar) parts.push(`<section class="ctx" aria-labelledby="bg-h"><h2 class="sub-title" id="bg-h">Background</h2>${paragraphs(s.background)}</section>`);
   if (has(s.whyItMatters)) parts.push(`<section class="ctx" aria-labelledby="wim-h"><h2 class="sub-title" id="wim-h">Why it matters</h2>${paragraphs(s.whyItMatters)}</section>`);
   return parts.join("\n");
+}
+
+/** Our earlier stories on this running story, newest first: a reader can step back through it. */
+function earlier(ed: Edition, s: Story, ctx: SiteCtx): string {
+  const list = ctx.related?.(ed, s) ?? [];
+  if (!list.length) return "";
+  return `<section class="kr-block"><h2 class="kr-title">Earlier on this story</h2><ol class="thread">${list
+    .map((r) => `<li><time datetime="${esc(r.ed.date)}">${esc(dayMonth(r.ed.date))}</time><a href="${esc(storyPath(r.ed.id, r.s.id))}">${esc(r.s.headline)}</a></li>`)
+    .join("")}</ol></section>`;
+}
+
+/** The body, with the story's chart after its second paragraph (where the figures usually start). */
+function bodyWithChart(s: Story): string {
+  const paras = s.body.filter(has).map((p) => `<p>${inline(p)}</p>`);
+  const chart = renderChart(s.chart);
+  if (chart) paras.splice(Math.min(2, paras.length), 0, chart);
+  return paras.join("\n");
 }
 
 /** Who wrote it, said plainly under the headline: an AI, from the reporting listed at the foot. */
@@ -212,7 +232,7 @@ ${analysisNote(s)}
 ${keyFacts(s)}
 ${storySoFar(s)}
 <div class="story-body">
-${s.body.filter(has).map((p) => `<p>${inline(p)}</p>`).join("\n")}
+${bodyWithChart(s)}
 </div>
 ${corrections(s)}
 ${disclosure(s)}
@@ -223,6 +243,7 @@ ${sources(s)}
 </div>
 </article>
 <aside class="keep-reading" aria-label="Keep reading">
+${earlier(ed, s, ctx)}
 ${next.length ? `<section class="kr-block"><h2 class="kr-title">More in ${esc(sec)}</h2><div class="rows">${next.map((x) => rowStory(ed, x)).join("\n")}</div></section>` : ""}
 ${more.length ? `<section class="kr-block"><h2 class="kr-title">Also in this edition</h2><div class="rows">${more.map((x) => rowStory(ed, x, { withSection: true })).join("\n")}</div></section>` : ""}
 </aside>

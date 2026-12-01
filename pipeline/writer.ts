@@ -21,6 +21,17 @@ export interface WrittenStory {
   tags: string[];
   imageQuery: string;
   imageAlt: string;
+  /** Figures worth a chart, copied from the sources; no points when there are none. */
+  chart?: StoryChart;
+}
+
+export interface StoryChart {
+  title: string;
+  unit: string;
+  kind: "time" | "compare";
+  points: { label: string; value: number }[];
+  /** Who published the figures. */
+  note: string;
 }
 
 export const STORY_SCHEMA = {
@@ -28,7 +39,7 @@ export const STORY_SCHEMA = {
   additionalProperties: false,
   required: [
     "headline", "dek", "summary", "body", "keyFacts", "background", "whatNext",
-    "perspectives", "dateline", "developing", "tags", "imageQuery", "imageAlt",
+    "perspectives", "dateline", "developing", "tags", "imageQuery", "imageAlt", "chart",
   ],
   properties: {
     headline: { type: "string" },
@@ -52,6 +63,21 @@ export const STORY_SCHEMA = {
     tags: { type: "array", items: { type: "string" } },
     imageQuery: { type: "string" },
     imageAlt: { type: "string" },
+    chart: {
+      type: "object",
+      additionalProperties: false,
+      required: ["title", "unit", "kind", "points", "note"],
+      properties: {
+        title: { type: "string" },
+        unit: { type: "string" },
+        kind: { type: "string", enum: ["time", "compare"] },
+        points: {
+          type: "array",
+          items: { type: "object", additionalProperties: false, required: ["label", "value"], properties: { label: { type: "string" }, value: { type: "number" } } },
+        },
+        note: { type: "string" },
+      },
+    },
   },
 };
 
@@ -105,7 +131,7 @@ Edition: ${editionLabel} (India Standard Time)
 Section: ${SECTION_NAMES[pick.section]}
 Working headline: ${pick.workingHeadline}
 Angle: ${pick.angle}
-contested=${pick.contested}${pick.saga ? `\nRunning story (${pick.saga}): write background as "The story so far".` : ""}${SECTION_NOTES[pick.section] ? `\nSection note: ${SECTION_NOTES[pick.section]}` : ""}
+contested=${pick.contested}${pick.saga ? `\nRunning story (${pick.saga}): background is shown under the heading "The story so far" (don't repeat the heading in it).` : ""}${SECTION_NOTES[pick.section] ? `\nSection note: ${SECTION_NOTES[pick.section]}` : ""}
 
 SOURCE MATERIAL
 ${docs}

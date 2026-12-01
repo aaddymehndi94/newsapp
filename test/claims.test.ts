@@ -93,3 +93,14 @@ test("figures must come from the sources; weekdays must match dates; stock lines
 test("days in dates may be worked out", () => {
   assert.deepEqual(findNumberProblems("The vote is on December 1; the debate began on 30 November.", ["The vote is on Tuesday."]), []);
 });
+
+import { checkedChart } from "../pipeline/style.ts";
+
+test("a chart is kept only when every value is a figure the sources print", () => {
+  const given = ["Growth was 7.9% in July-September, 7.8% in April-June and 7.4% in January-March. A year earlier it was 8.2%."];
+  const chart = { title: "GDP growth", unit: "%", kind: "time", note: "NSO", points: [{ label: "Jan–Mar", value: 7.4 }, { label: "Apr–Jun", value: 7.8 }, { label: "Jul–Sep", value: 7.9 }] };
+  assert.ok(checkedChart(chart, given));
+  assert.equal(checkedChart({ ...chart, points: [...chart.points.slice(0, 2), { label: "Jul–Sep", value: 8 }] }, given), undefined);
+  assert.equal(checkedChart({ ...chart, points: chart.points.slice(0, 2) }, given), undefined);
+  assert.equal(checkedChart({ ...chart, title: "" }, given), undefined);
+});

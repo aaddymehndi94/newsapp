@@ -35,6 +35,16 @@ export interface StoryImage {
   published?: string;
 }
 
+export interface StoryChart {
+  title: string;
+  unit: string;
+  /** "time": one measure over time, oldest first (columns); "compare": side by side (bars). */
+  kind: "time" | "compare";
+  points: { label: string; value: number }[];
+  /** Who published the figures. */
+  note: string;
+}
+
 export interface StoryVideo {
   youtubeId: string;
   title: string;
@@ -66,6 +76,8 @@ export interface Story {
   background?: string;
   /** The background is "The story so far" on a running story, shown before the body. */
   storySoFar?: boolean;
+  /** The editor's id for the running story this belongs to (same id across editions). */
+  saga?: string;
   /** Older stories only (folded into paragraph 2 since 2026-11-26). */
   whyItMatters?: string;
   whatNext?: string;
@@ -82,6 +94,8 @@ export interface Story {
   dateline?: string;
   developing?: boolean;
   image?: StoryImage;
+  /** Figures from the sources drawn as a small bar chart (every value checked against them). */
+  chart?: StoryChart;
   video?: StoryVideo;
   sources: StorySource[];
   tags: string[];

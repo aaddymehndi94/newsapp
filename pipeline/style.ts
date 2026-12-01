@@ -92,7 +92,7 @@ Fields
 - summary: two sentences (at most 55 words) for the front page: what happened and the key detail or consequence. Must not repeat the dek word for word.
 - body: the article as an array of paragraphs. Length follows the material: 250–400 words when sources are thin, up to 650 when there is real substance. Links are not needed.
 - keyFacts: 3–5 short standalone facts (each under 20 words), specific (names, numbers, dates). Facts the body states in passing, not its first paragraph again.
-- background: when the assignment says this is a running story, "The story so far": who's who, the two or three decisive earlier events with their dates, and what is new today, in 60–120 words. Otherwise one short paragraph of context a reader new to the subject needs. "" if none is needed. Never repeat the body.
+- background: when the assignment says this is a running story, the story so far (shown under that heading; don't start with it): who's who, the two or three decisive earlier events with their dates, and what is new today, in 60–120 words. Otherwise one short paragraph of context a reader new to the subject needs. "" if none is needed. Never repeat the body.
 - whatNext: one sentence on the next scheduled step the sources name (a hearing date, a vote, a deadline); "" if they name none.
 - perspectives: ONLY when the assignment says contested=true; otherwise []. Two or three entries describing how parties on record frame the story, each with a plain label (e.g. "Government and BJP", "Opposition parties", "Israel", "Hamas"), 1–2 sentences, and the people or outlets the framing comes from. A real position someone holds, never a non-position ("record cited by an outlet"). Incitement or a slur is not a side. Comparable length for each. No verdict.
 - dateline: the city or place where the main event happened, uppercase (e.g. "NEW DELHI", "BENGALURU", "WASHINGTON"); "" when unclear or when it happened in many places. Never default to the capital.
@@ -100,6 +100,7 @@ Fields
 - tags: 2–5 short topic tags (people, places, organisations, topics).
 - imageQuery: 2–5 words naming a photographable subject for a fallback photo search on Wikimedia Commons (a person, a building, a place, an object), e.g. "Reserve Bank of India building", "Vidhana Soudha", "Shubman Gill". Never an abstract idea.
 - imageAlt: a short neutral description of what a photo for this story would show.
+- chart: figures worth a small bar chart, only when the sources print at least three comparable figures for one measure: growth rate by quarter, seats by party, deaths by district, a price over several months. Copy each value exactly as a source prints it (no rounding, no figures of your own) and give each point a short plain label ("Apr–Jun 2026", "BJP", "Kozhikode"). kind "time" for one measure over time, oldest first; "compare" for things side by side, largest first. title names the measure in a few words ("GDP growth, year on year"); unit is "%", "₹ crore", "seats", "deaths" and so on; note names who published the figures ("National Statistics Office"). Three to eight points, all in the same unit. When the sources give no such set, use title "", unit "", kind "compare", points [] and note "": most stories have no chart.
 `.trim();
 
 // ───────────── part 3: copy checks that send a story back for its one revision ─────────────
@@ -260,7 +261,7 @@ export function findClaimProblems(text: string, sources: string[]): string[] {
 // ───────────── figures, weekdays and stock lines ─────────────
 
 /** Numbers as written ("1,465", "7.9", "92.31"), normalised: commas gone, trailing ".0" gone. */
-function figures(text: string): string[] {
+export function figures(text: string): string[] {
   return (text.match(/\d[\d,]*(?:\.\d+)?/g) ?? []).map((n) => n.replace(/,/g, "").replace(/\.0+$/, ""));
 }
 
@@ -310,4 +311,17 @@ export function findWeekdayProblems(text: string, editionDate: string): string[]
 export function findStockLines(paragraphs: string[]): string[] {
   const stock = paragraphs.find((p) => /^(This|That|It|The [\p{L}-]+(?: [\p{L}-]+){0,4}) (matters|is important|is significant)\b/u.test(p.trim()));
   return stock ? [`stock line ("${stock.trim().slice(0, 60)}…"): say who is affected and how, as plain fact, without "matters"`] : [];
+}
+
+/**
+ * A chart we can stand behind: three to eight points, every value a figure the sources print,
+ * labels given. Anything else is no chart (undefined).
+ */
+export function checkedChart<T extends { title: string; unit: string; kind: string; points: { label: string; value: number }[]; note: string }>(chart: T | undefined, given: string[]): T | undefined {
+  if (!chart || chart.points.length < 3 || chart.points.length > 8 || !chart.title.trim()) return undefined;
+  const have = new Set(given.flatMap(figures));
+  const norm = (v: number) => String(v).replace(/\.0+$/, "");
+  if (!chart.points.every((p) => p.label.trim() && Number.isFinite(p.value) && have.has(norm(Math.abs(p.value))))) return undefined;
+  if (new Set(chart.points.map((p) => p.label.trim().toLowerCase())).size !== chart.points.length) return undefined;
+  return chart;
 }

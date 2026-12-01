@@ -1,6 +1,6 @@
 // Document shell, mastheads and footer shared by every page.
 
-import type { Edition } from "../types.ts";
+import type { Edition, Story } from "../types.ts";
 import { CITIES, editionName, editionPath, esc, istClock, longDate, shortDate } from "./helpers.ts";
 
 export interface SiteCtx {
@@ -14,6 +14,8 @@ export interface SiteCtx {
   fontPreloads: string[];
   /** Editions whose stories have their own share card at /og/<edition>/<story>.png. */
   cards?: Set<string>;
+  /** Our earlier stories on the same running story (site/templates/related.ts). */
+  related?: (ed: Edition, s: Story) => { ed: Edition; s: Story }[];
 }
 
 /** The share card for a story, or the site's card when the story has none. */
