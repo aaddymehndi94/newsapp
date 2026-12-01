@@ -15,7 +15,7 @@ import { renderArticle } from "./templates/article.ts";
 import { renderArchive, renderNotFound } from "./templates/archive.ts";
 import { renderFront } from "./templates/front.ts";
 import { renderStandards } from "./templates/standards.ts";
-import { renderCorrections } from "./templates/pages.ts";
+import { renderAbout, renderCorrections, renderPrivacy, renderSources } from "./templates/pages.ts";
 import type { SiteCtx } from "./templates/layout.ts";
 import { dayMonthYear, editionPath, esc, sectionName, storyPath } from "./templates/helpers.ts";
 import { siteCard, storyCard } from "./og.ts";
@@ -175,7 +175,7 @@ ${html}
 }
 
 /** Site-wide information pages, listed in the sitemap. */
-const INFO_PATHS = ["/standards/", "/corrections/"];
+const INFO_PATHS = ["/about/", "/standards/", "/sources/", "/corrections/", "/privacy/"];
 
 /** Every public page, for search engines, dated by its edition's publication time. */
 function sitemapFile(editions: Edition[], latest: Edition): string {
@@ -230,6 +230,9 @@ export async function buildSite(opts: BuildOptions): Promise<BuildResult> {
   await put(path.join("archive", "index.html"), renderArchive(ctx));
   await put(path.join("standards", "index.html"), renderStandards(ctx));
   await put(path.join("corrections", "index.html"), renderCorrections(ctx));
+  await put(path.join("about", "index.html"), renderAbout(ctx));
+  await put(path.join("privacy", "index.html"), renderPrivacy(ctx));
+  await put(path.join("sources", "index.html"), renderSources(ctx));
   await put("404.html", renderNotFound(ctx));
   // Fixture builds (invented stories) stay out of search; real editions are open to it.
   const robots = sample ? "User-agent: *\nDisallow: /\n" : `User-agent: *\nAllow: /\n\nSitemap: ${SITE_ORIGIN}/sitemap.xml\n`;

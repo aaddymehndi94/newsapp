@@ -204,8 +204,11 @@ function footer(ctx: SiteCtx): string {
 <nav class="foot-nav" aria-label="Site">
 <a href="/">Latest edition</a>
 <a href="/archive/">All editions</a>
+<a href="/about/">About</a>
 <a href="/standards/">How we work</a>
+<a href="/sources/">Our sources</a>
 <a href="/corrections/">Corrections</a>
+<a href="/privacy/">Privacy</a>
 </nav>
 </div>
 </footer>`;

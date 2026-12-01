@@ -1,6 +1,7 @@
 // Plain information pages (how we work, corrections, about, privacy, contact) share one shape:
 // a title, a lede and short titled parts of prose.
 
+import { OUTLETS, type OutletInfo, type Tier } from "../../config/sources.ts";
 import type { Edition, Story } from "../types.ts";
 import type { SiteCtx } from "./layout.ts";
 import { page, slimMasthead } from "./layout.ts";
@@ -54,5 +55,130 @@ export function renderCorrections(ctx: SiteCtx): string {
     bodyClass: "page-standards page-corrections",
     parts: [],
     extra: items,
+  });
+}
+
+// ───────────── about, privacy, sources ─────────────
+
+
+/** Where readers write to us. Empty until the owner's address on the domain works. */
+export const CONTACT_EMAIL = "";
+
+const contactLine = () =>
+  CONTACT_EMAIL
+    ? `Write to <a href="mailto:${CONTACT_EMAIL}">${CONTACT_EMAIL}</a>.`
+    : "";
+
+export function renderAbout(ctx: SiteCtx): string {
+  const outlets = Object.keys(OUTLETS).length;
+  return infoPage(ctx, {
+    path: "/about/",
+    title: "About Measured Edition",
+    lede: "One calm edition of the day’s news each morning, written from many outlets’ reporting so you don’t have to read six sites to get the whole picture.",
+    description: "What Measured Edition is, how an AI writes it from many outlets’ reporting, and what it is not.",
+    bodyClass: "page-standards page-about",
+    parts: [
+      {
+        heading: "What it is",
+        paras: [
+          "A free daily news edition from India, out at 5 am IST: the day’s main news from India and the world, business, science, sport and entertainment, and three stories for each of seven Indian cities. About seventy stories, each short enough to read on a phone.",
+          "No ads, no paywall, no sign-up, no tracking cookies, and no feed tuned to what you clicked yesterday. Everyone gets the same edition.",
+        ],
+      },
+      {
+        heading: "How it is made",
+        paras: [
+          `Every morning a program reads about 180 news feeds from ${outlets} outlets in India and abroad and groups the reports of each event. An AI editor (Claude Opus, made by Anthropic) chooses the stories; an AI writer (Claude Sonnet) writes each one in its own words from three to six outlets’ reporting. Code then checks every story for copied wording, talk about the sources, stale dates and “first” or “record” claims no source makes, and sends it back for a rewrite when something is wrong.`,
+          "Every story lists the reports it was written from, with a link to each and a mark for the outlet’s general leaning, so you can see the mix and read the originals. <a href=\"/standards/\">How we work</a> sets out the rules, and <a href=\"/sources/\">our sources</a> lists every outlet with its owner and tier.",
+        ],
+      },
+      {
+        heading: "What it is not",
+        paras: [
+          "We have no reporters. Everything here rests on the work of the journalists whose outlets are credited on each story; if a story matters to you, read their reports and support them.",
+          "An AI can get things wrong. When we find an error we fix the story, say so on it, and list it on the <a href=\"/corrections/\">corrections page</a>.",
+        ],
+      },
+      ...(CONTACT_EMAIL
+        ? [{ heading: "Contact", paras: [`Corrections, complaints, takedown requests and anything else: ${contactLine()} We reply within a day or two.`] }]
+        : []),
+    ],
+  });
+}
+
+export function renderPrivacy(ctx: SiteCtx): string {
+  return infoPage(ctx, {
+    path: "/privacy/",
+    title: "Privacy",
+    lede: "We don’t collect personal information. Here is everything this site and the services it uses can see.",
+    description: "Measured Edition has no accounts, forms, ads or tracking cookies. What the site, Cloudflare and YouTube can see when you read it.",
+    bodyClass: "page-standards page-privacy",
+    parts: [
+      {
+        heading: "What we collect",
+        paras: [
+          "Nothing that identifies you. There are no accounts, no forms, no ads and no tracking cookies. We count visits with Cloudflare Web Analytics, which records which pages are viewed without cookies and without identifying visitors.",
+        ],
+      },
+      {
+        heading: "What your browser keeps",
+        paras: [
+          "Your choice of light or dark theme, the city you picked, and which stories you have opened (so they show as read) are kept in your own browser’s storage. They are never sent to us. Clearing your browser’s site data removes them.",
+        ],
+      },
+      {
+        heading: "Pictures and videos",
+        paras: [
+          "Story pictures load from the outlets that published them, so those outlets’ servers see a request from your browser, as they would if you visited them; we tell your browser not to send them which page you were reading. A video loads from YouTube only when you press play, from YouTube’s no-cookie address; after that, Google’s privacy policy applies.",
+        ],
+      },
+      {
+        heading: "Hosting",
+        paras: [
+          "The site is served by Cloudflare, which handles each request (including your IP address) to deliver pages and block attacks, under its own privacy policy. We keep no server logs of our own.",
+          ...(CONTACT_EMAIL ? [`Questions about privacy: ${contactLine()}`] : []),
+        ],
+      },
+    ],
+  });
+}
+
+const TIER_TEXT: Record<Tier, [string, string]> = {
+  primary: ["First-hand sources", "Public bodies’ and companies’ own statements, releases and data. Can lead a story about themselves."],
+  wire: ["News agencies", "Wire services whose reports other outlets carry. Can lead a story."],
+  core: ["Outlets with their own reporting", "Can lead a story."],
+  corroborate: ["Second sources only", "Outlets whose owners’ business interests, paid-content deals or record call for a second source: they can confirm a story but never be its first or only source."],
+  perspective: ["Views and specialist outlets", "Used for how a story is seen, or on their beat; not as a story’s first source."],
+};
+const TIER_ORDER: Tier[] = ["wire", "primary", "core", "perspective", "corroborate"];
+const LEAN_TEXT: Record<string, string> = { left: "Left", "centre-left": "Centre-left", centre: "Centre", "centre-right": "Centre-right", right: "Right" };
+
+export function renderSources(ctx: SiteCtx): string {
+  const groups = TIER_ORDER.map((tier) => {
+    const rows = (Object.entries(OUTLETS) as [string, OutletInfo][])
+      .filter(([, o]) => o.tier === tier)
+      .sort(([a], [b]) => a.localeCompare(b));
+    if (!rows.length) return "";
+    const [title, note] = TIER_TEXT[tier];
+    return `<section class="std-part src-group"><h2 class="sub-title">${esc(title)}</h2><p>${esc(note)}</p>
+<table class="src-table"><thead><tr><th scope="col">Outlet</th><th scope="col">Owner</th><th scope="col">Leaning</th></tr></thead><tbody>${rows
+      .map(([name, o]) => `<tr><td>${esc(name)}</td><td>${esc(o.owner)}</td><td>${o.leaning ? LEAN_TEXT[o.leaning] ?? "" : ""}</td></tr>`)
+      .join("")}</tbody></table></section>`;
+  }).join("\n");
+  return infoPage(ctx, {
+    path: "/sources/",
+    title: "Our sources",
+    lede: `Every outlet Measured Edition reads, with its owner, what it may be used for, and its general leaning. Outlets with the same owner count as one.`,
+    description: "Every outlet Measured Edition writes from, with its owner, its tier and its general leaning.",
+    bodyClass: "page-standards page-sources",
+    parts: [
+      {
+        heading: "About the leaning marks",
+        paras: [
+          "Leanings are rough guides to an outlet’s editorial stance (from AllSides and Media Bias ratings where they exist, and common perception for Indian outlets), not a judgement of accuracy. In India, closeness to the government and owners’ interests often matter more than left and right, which is why owners and tiers count for more in how we choose sources.",
+        ],
+      },
+    ],
+    extra: groups,
   });
 }

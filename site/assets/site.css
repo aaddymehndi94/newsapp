@@ -852,3 +852,20 @@ a.source-title:hover { text-decoration-color: currentColor; }
 .corr-story a:hover { text-decoration: underline; text-underline-offset: 3px; }
 .corr-text { margin-top: 6px; font: 400 1rem/1.55 var(--serif); color: var(--ink-2); max-width: 68ch; }
 .corr-none { margin-top: 24px; color: var(--ink-3); }
+
+/* ---------- sources page ---------- */
+.src-table { width: 100%; max-width: 46rem; margin-top: 12px; border-collapse: collapse; font: 400 0.9375rem/1.4 var(--sans); }
+.src-table th { text-align: left; font-weight: 700; font-size: 0.8125rem; color: var(--ink-3); padding: 8px 12px 8px 0; border-bottom: 1px solid var(--rule-strong); }
+.src-table td { padding: 9px 12px 9px 0; border-bottom: 1px solid var(--rule); vertical-align: top; color: var(--ink-2); }
+.src-table td:first-child { color: var(--ink); font-weight: 600; }
+.src-table td:last-child, .src-table th:last-child { white-space: nowrap; padding-right: 0; }
+@media (max-width: 560px) {
+  .src-table thead { display: none; }
+  .src-table tr { display: grid; grid-template-columns: 1fr auto; padding: 10px 0; border-bottom: 1px solid var(--rule); }
+  .src-table td { border: 0; padding: 0; }
+  .src-table td:nth-child(2) { grid-row: 2; grid-column: 1 / -1; font-size: 0.875rem; color: var(--ink-3); }
+}
+
+/* ---------- byline ---------- */
+.byline { margin-top: 10px; font: 400 0.875rem/1.45 var(--sans); color: var(--ink-3); }
+.byline a { color: inherit; text-underline-offset: 2px; }

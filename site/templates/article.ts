@@ -16,6 +16,7 @@ import {
   istClock,
   leaningMark,
   dayMonthYear,
+  outletCount,
   paragraphs,
   pic,
   placeName,
@@ -86,6 +87,13 @@ function context(s: Story): string {
   if (has(s.background) && !s.storySoFar) parts.push(`<section class="ctx" aria-labelledby="bg-h"><h2 class="sub-title" id="bg-h">Background</h2>${paragraphs(s.background)}</section>`);
   if (has(s.whyItMatters)) parts.push(`<section class="ctx" aria-labelledby="wim-h"><h2 class="sub-title" id="wim-h">Why it matters</h2>${paragraphs(s.whyItMatters)}</section>`);
   return parts.join("\n");
+}
+
+/** Who wrote it, said plainly under the headline: an AI, from the reporting listed at the foot. */
+function byline(s: Story): string {
+  const n = outletCount(s);
+  const from = s.special ? `from ${esc(s.special.basedOn.join(", "))}’s reporting` : n > 1 ? `from ${n} outlets’ reporting` : n === 1 ? "from one outlet’s reporting" : "";
+  return `<p class="byline">Written with AI${from ? ` ${from}` : ""}${s.sources.length ? `, <a href="#src-h">sources below</a>` : ""}. <a href="/standards/">How we work</a></p>`;
 }
 
 /** Fixes made after publication, as newspapers print them: what was wrong and what is right. */
@@ -189,6 +197,7 @@ ${hero(ed, s)}
 <h1 class="hl hl--story" id="story-h">${esc(s.headline)}</h1>
 ${has(s.dek) ? `<p class="dek">${esc(s.dek)}</p>` : ""}
 <p class="meta story-meta">${metaParts.join("")}</p>
+${byline(s)}
 </header>
 <div class="story-grid">
 ${analysisNote(s)}

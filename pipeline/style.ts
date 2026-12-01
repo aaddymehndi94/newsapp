@@ -105,7 +105,7 @@ Fields
 // ───────────── part 3: copy checks that send a story back for its one revision ─────────────
 
 /** Talk about the sources themselves, which readers should never see. */
-const SOURCE_TALK = /\b(full text|source material|material provided|the sources? (say|said|says|provided|available)|according to (the )?(sources|reports|media reports|reports in)|(media )?reports (say|said|suggest|suggested|indicate)|it (is|was|has been) reported|were not available in|was not available in the)\b/i;
+const SOURCE_TALK = /\b(full text|source material|material provided|the sources? (say|said|says|provided|available|gave|give|differ|differed|vary|varied|disagree|disagreed|put|cite|cited)|according to (the )?(sources|reports|media reports|reports in)|(media )?reports (say|said|suggest|suggested|indicate)|it (is|was|has been) reported|were not available in|was not available in the)\b/i;
 
 const words = (t: string) => t.toLowerCase().replace(/[‘’]/g, "'").replace(/[^\p{L}\p{N}' ]+/gu, " ").split(/\s+/).filter(Boolean);
 
