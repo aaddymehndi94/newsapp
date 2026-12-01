@@ -15,6 +15,7 @@ import {
   inline,
   istClock,
   leaningMark,
+  dayMonth,
   dayMonthYear,
   outletCount,
   paragraphs,
@@ -41,12 +42,19 @@ function backLink(ed: Edition, s: Story, ctx: SiteCtx, cls: string, label: strin
   return `<a class="${cls}" href="${editionPath(ed.id)}#${esc(s.id)}" data-back data-front="${esc(frontPaths(ed, ctx))}">${ICON_BACK}<span>${label}</span></a>`;
 }
 
+/** "2026-11-30" in India for an ISO time. */
+function isoDateIst(iso: string): string {
+  return new Date(Date.parse(iso) + 5.5 * 3600e3).toISOString().slice(0, 10);
+}
+
 function hero(ed: Edition, s: Story): string {
   const img = s.image;
   const href = img ? safeHttpUrl(img.sourceUrl) : null;
   const credit = img && has(img.credit) ? esc(img.credit) : "";
+  // Where and when the picture was published: an outlet's photo may be a file picture.
+  const when = img?.kind === "outlet" && img.published && !Number.isNaN(Date.parse(img.published)) ? `, from its report of ${dayMonth(isoDateIst(img.published))}` : "";
   const caption = img && usableImageUrl(s) && credit
-    ? `<figcaption class="credit">Photo: ${href ? `<a href="${esc(href)}" ${EXTERNAL}>${credit}</a>` : credit}</figcaption>`
+    ? `<figcaption class="credit">Photo: ${href ? `<a href="${esc(href)}" ${EXTERNAL}>${credit}</a>` : credit}${esc(when)}</figcaption>`
     : "";
   return `<figure class="hero">${pic(s, ed, "hero", { eager: true })}${caption}</figure>`;
 }

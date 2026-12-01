@@ -134,6 +134,10 @@ export const SOURCES: Source[] = [
   // Corroboration only (see OUTLETS): never a story's first or only source.
   { id: "ndtv-india", outlet: "NDTV", url: "https://feeds.feedburner.com/ndtvnews-india-news", region: "india", section: "india", leaning: "centre-right" },
   { id: "news18-india", outlet: "News18", url: "https://www.news18.com/commonfeeds/v1/eng/rss/india.xml", region: "india", section: "india", leaning: "right" },
+  // Right of centre, for how a story is seen there (launch review, 1 Dec 2026: right-of-centre
+  // outlets were 165 of 756 credits in eight editions). Its RSS feed is empty; the news sitemap
+  // now carries titles (it had none when the 26 Nov overhaul dropped it). The Sunday Guardian and The Pioneer refuse feed readers.
+  { id: "swarajya", outlet: "Swarajya", url: "https://swarajyamag.com/news_sitemap.xml", kind: "sitemap", path: /^\/(?!videos?\/|podcasts?\/|ideas\/)/, region: "india", section: "india", leaning: "right" },
 
   // ───────────── India — business ─────────────
   { id: "pti-business", outlet: "Press Trust of India", url: PTI, kind: "sitemap", path: /\/story\/business\//, region: "india", section: "business", leaning: "centre", fetchPages: false },
@@ -367,6 +371,7 @@ export const OUTLETS: Record<string, OutletInfo> = {
   Filmfare: { owner: TIMES, tier: "corroborate", leaning: "centre" },
   NDTV: { owner: "Adani group (AMG Media)", tier: "corroborate", leaning: "centre-right" },
   News18: { owner: "Reliance (Network18)", tier: "corroborate", leaning: "right" },
+  Swarajya: { owner: "Kovai Media", tier: "perspective", leaning: "right" },
   Siasat: { owner: "Siasat", tier: "corroborate", leaning: "centre-left" },
   "Deccan Chronicle": { owner: "Deccan Chronicle Holdings", tier: "corroborate", leaning: "centre" },
   Pinkvilla: { owner: "Pinkvilla", tier: "corroborate", leaning: "centre" },

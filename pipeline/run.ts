@@ -11,8 +11,9 @@ import { type PageInfo, readPage } from "./enrich.ts";
 import { type Slate, type SlatePick, CITY_SECTIONS, SECTION_IDS, SECTION_NAMES, buildEditorRequest, cleanSlate, planEdition, spreadFirstSources, unalias } from "./editor.ts";
 import { type WrittenStory, buildRevisionRequest, buildWriterRequest, sourceDocs, storyCustomId, storyText } from "./writer.ts";
 import { CostMeter, type JsonResult, callJson, runBatch } from "./llm.ts";
-import { ABOUT_ANTHROPIC, DISCLOSURE, findAiTells, findClaimProblems, findCopyProblems, findDateProblems, readingGrade } from "./style.ts";
+import { ABOUT_ANTHROPIC, DISCLOSURE, findAiTells, findClaimProblems, findCopyProblems, findDateProblems, findNumberProblems, findStockLines, findWeekdayProblems, readingGrade } from "./style.ts";
 import { contextBlock, matchPast, pastStories, wikiLead } from "./context.ts";
+import { fixSlate, pastSourceUrls, strayItems } from "./repeats.ts";
 import { type UnderReported, underReported } from "./underreported.ts";
 import { type ImageCandidate, type StoryImage, chooseOutletImage, wikimediaImage } from "./images.ts";
 import { type VideoItem, gatherVideos } from "./videos.ts";
@@ -183,6 +184,12 @@ async function main() {
   }
   let picks = slate.stories;
   if (maxStories) picks = picks.slice(0, maxStories);
+  {
+    // Repeats of the last week and a second Anthropic story go; reserves take their places.
+    const fixed = fixSlate(picks, (slate.reserves ??= []), items, pastSourceUrls(EDITIONS, date));
+    for (const n of fixed.notes) log(`slate: ${n}`);
+    picks = fixed.picks;
+  }
 
   // 3. Enrich the chosen items (article text + og:image)
   const pagesFile = path.join(WORK, "pages.json");
@@ -357,7 +364,10 @@ async function main() {
       ...findAiTells(storyText(w)),
       ...findCopyProblems(w.body.join("\n"), srcs, outlets),
       ...findDateProblems(storyText(w), Number(date.slice(5, 7)) - 1),
+      ...findWeekdayProblems(storyText(w), date),
       ...findClaimProblems(storyText(w), given),
+      ...findNumberProblems(storyText(w), given),
+      ...findStockLines(w.body),
     ];
   };
   const flagged = picks
@@ -392,6 +402,17 @@ async function main() {
     }
   }
 
+  // Reports about some other event that slipped into a story's group: not credited, and their
+  // pictures not used.
+  for (const p of picks) {
+    const w = written.get(p.key);
+    if (!w) continue;
+    const stray = strayItems(p, items, { headline: w.headline, text: storyText(w) }, (id) => pageCache.get(id)?.text);
+    if (!stray.length) continue;
+    log(`stray reports dropped from ${p.key}: ${stray.map((id) => items.get(id)?.title).join(" | ")}`);
+    p.itemIds = p.itemIds.filter((id) => !stray.includes(id));
+  }
+
   // 6. Pictures
   const imagesFile = path.join(WORK, "images.json");
   const images = new Map<string, StoryImage | null>(Object.entries(readJson<Record<string, StoryImage | null>>(imagesFile) ?? {}));
@@ -405,13 +426,28 @@ async function main() {
       if (!it) continue;
       const page = pageCache.get(id);
       // A republished copy's picture belongs to the republisher, whom the story doesn't credit.
-      if (page?.ogImage && !it.alt) cands.push({ url: page.ogImage, outlet: it.outlet, sourceUrl: it.link, declaredWidth: page.ogImageWidth, from: "og" });
-      if (it.image) cands.push({ url: it.image, outlet: it.outlet, sourceUrl: it.link, from: "rss" });
+      // A page that asks search engines not to preview its pictures gets the same from us.
+      if (page?.noImagePreview) continue;
+      const credits = [page?.ogImageAlt, page?.imageCredits].filter(Boolean).join(" | ");
+      const alt = page?.ogImageAlt && page.ogImageAlt.length >= 12 && page.ogImageAlt !== it.title ? page.ogImageAlt : undefined;
+      if (page?.ogImage && !it.alt) cands.push({ url: page.ogImage, outlet: it.outlet, sourceUrl: it.link, declaredWidth: page.ogImageWidth, from: "og", alt, credits, published: it.published });
+      if (it.image) cands.push({ url: it.image, outlet: it.outlet, sourceUrl: it.link, from: "rss", credits, published: it.published });
     }
-    let img = await chooseOutletImage(cands, w.imageAlt || w.headline);
+    // Alt text must describe the picture: the publisher's own description, else a plain note of
+    // where it is from (the writer never sees the picture, so its guess can be wrong).
+    let img = await chooseOutletImage(cands, `Picture from the report this story draws on`);
     if (!img) img = await wikimediaImage(w.imageQuery, w.imageAlt || w.headline);
     images.set(p.key, img ?? null);
   });
+  // One picture on several stories is an outlet's stock or logo image, not a news photo.
+  const uses = new Map<string, number>();
+  for (const img of images.values()) if (img?.kind === "outlet") uses.set(img.url, (uses.get(img.url) ?? 0) + 1);
+  for (const [key, img] of images) {
+    if (img?.kind !== "outlet" || (uses.get(img.url) ?? 0) < 2) continue;
+    const w = written.get(key);
+    log(`picture used by ${uses.get(img.url)} stories, dropped: ${img.url}`);
+    images.set(key, (w ? await wikimediaImage(w.imageQuery, w.imageAlt || w.headline) : undefined) ?? null);
+  }
   writeJson(imagesFile, Object.fromEntries(images));
 
   const ur = await urRun;

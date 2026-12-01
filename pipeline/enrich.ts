@@ -9,6 +9,12 @@ export interface PageInfo {
   blockedByRobots?: boolean;
   ogImage?: string;
   ogImageWidth?: number;
+  /** The publisher's own description of its picture (og:image:alt / twitter:image:alt). */
+  ogImageAlt?: string;
+  /** Photo credits and captions on the page (figcaption, "credit" elements), for spotting agency pictures. */
+  imageCredits?: string;
+  /** The page asks search engines not to show its pictures (max-image-preview:none or noimageindex). */
+  noImagePreview?: boolean;
   description?: string;
   text?: string;
 }
@@ -39,6 +45,16 @@ export async function readPage(url: string): Promise<PageInfo> {
       }
     }
     const ogImageWidth = Number(meta(doc, "og:image:width") ?? 0) || undefined;
+    const ogImageAlt = meta(doc, "og:image:alt", "twitter:image:alt")?.replace(/\s+/g, " ").slice(0, 300);
+    const robotsMeta = [...doc.querySelectorAll('meta[name="robots"], meta[name="googlebot"]')].map((m) => m.getAttribute("content") ?? "").join(" ");
+    const noImagePreview = /max-image-preview\s*:\s*none|noimageindex/i.test(robotsMeta) || undefined;
+    const imageCredits =
+      [...doc.querySelectorAll("figcaption, [class*=credit], [class*=Credit], [class*=caption], [class*=Caption]")]
+        .slice(0, 6)
+        .map((x) => (x.textContent ?? "").replace(/\s+/g, " ").trim())
+        .filter(Boolean)
+        .join(" | ")
+        .slice(0, 600) || undefined;
     const description = meta(doc, "og:description", "description");
     let text: string | undefined;
     try {
@@ -48,7 +64,7 @@ export async function readPage(url: string): Promise<PageInfo> {
       /* readability failed; keep description only */
     }
     if (text && text.length > 14_000) text = text.slice(0, 14_000) + " …";
-    return { ok: true, status: r.status, ogImage, ogImageWidth, description, text };
+    return { ok: true, status: r.status, ogImage, ogImageWidth, ogImageAlt, imageCredits, noImagePreview, description, text };
   } catch (e) {
     log(`parse failed ${url}: ${(e as Error).message}`);
     return { ok: false, status: r.status };

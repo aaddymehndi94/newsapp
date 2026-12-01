@@ -10,6 +10,8 @@ export interface StoryImage {
   width?: number;
   height?: number;
   kind: "outlet" | "wikimedia";
+  /** When the report the picture came from was published (ISO), shown in the credit. */
+  published?: string;
 }
 
 export interface ImageCandidate {
@@ -18,9 +20,32 @@ export interface ImageCandidate {
   sourceUrl: string;
   declaredWidth?: number;
   from: "og" | "rss";
+  /** The publisher's description of the picture, used as its alt text when given. */
+  alt?: string;
+  /** Captions and credits on the page, and the alt text: checked for agency credits. */
+  credits?: string;
+  published?: string;
 }
 
-const JUNK = /logo|placeholder|default[-_.]|[-_/]default|sprite|favicon|icon[-_.]|avatar|blank|spacer|1x1|no[-_]?image|fallback|share[-_]?image|social[-_]?share|og[-_]?default|branding|\.svg(\?|$)/i;
+/**
+ * Pictures licensed from agencies: the outlet can't pass them on, and agencies (through firms
+ * such as PicRights) send automated demands for them. Checked in the picture's address and in
+ * the page's captions and credits; a match sends us to the next picture.
+ */
+export const AGENCY_PHOTO = /\b(reuters|associated press|ap photo|afp|getty ?images|getty|press trust of india|pti|ani|ians|bloomberg|epa|shutterstock|alamy|xinhua|anadolu|sipa|imago|dpa|kyodo|yonhap)\b/i;
+
+export function agencyPhoto(c: ImageCandidate): boolean {
+  let file = c.url;
+  try {
+    file = decodeURIComponent(new URL(c.url).pathname);
+  } catch {
+    /* keep the raw address */
+  }
+  // Credits written as "Photo: PTI", "(Reuters)", "REUTERS/Name", "AFP via Getty Images"…
+  return AGENCY_PHOTO.test(file.replace(/[_-]+/g, " ")) || (!!c.credits && /\b(photo|pic|picture|image|credit|file)s?\b|\(|\//i.test(c.credits) && AGENCY_PHOTO.test(c.credits));
+}
+
+const JUNK = /og[-_]?image\.(png|jpe?g|webp)(\?|$)|logo|placeholder|default[-_.]|[-_/]default|sprite|favicon|icon[-_.]|avatar|blank|spacer|1x1|no[-_]?image|fallback|share[-_]?image|social[-_]?share|og[-_]?default|branding|\.svg(\?|$)/i;
 
 export function isJunkImage(url: string): boolean {
   if (JUNK.test(url)) return true;
@@ -35,7 +60,7 @@ export function isJunkImage(url: string): boolean {
 export function rankCandidates(cands: ImageCandidate[]): ImageCandidate[] {
   const seen = new Set<string>();
   return cands
-    .filter((c) => /^https?:\/\//.test(c.url) && !isJunkImage(c.url))
+    .filter((c) => /^https?:\/\//.test(c.url) && !isJunkImage(c.url) && !agencyPhoto(c))
     .filter((c) => (seen.has(c.url) ? false : (seen.add(c.url), true)))
     .sort((a, b) => {
       const wa = a.declaredWidth ?? (a.from === "og" ? 1200 : 600);
@@ -50,7 +75,7 @@ export async function chooseOutletImage(cands: ImageCandidate[], alt: string, ma
   for (const c of rankCandidates(cands).slice(0, maxProbes)) {
     const p = await probeImage(c.url);
     if (!p.ok) continue;
-    const img: StoryImage = { url: c.url, credit: c.outlet, sourceUrl: c.sourceUrl, alt, width: p.width, height: p.height, kind: "outlet" };
+    const img: StoryImage = { url: c.url, credit: c.outlet, sourceUrl: c.sourceUrl, alt: c.alt || alt, width: p.width, height: p.height, kind: "outlet", published: c.published };
     if (p.width && p.width < 500) continue;
     const landscape = !p.width || !p.height || p.width / p.height >= 1.15;
     if (landscape) return img;

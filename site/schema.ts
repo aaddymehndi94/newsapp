@@ -24,6 +24,7 @@ const ImageSchema = z.looseObject({
   width: z.number().positive().optional(),
   height: z.number().positive().optional(),
   kind: z.enum(["outlet", "wikimedia"]).catch("outlet"),
+  published: z.string().optional().catch(undefined),
 });
 
 const VideoSchema = z.looseObject({

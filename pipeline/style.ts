@@ -55,9 +55,9 @@ Facts
 - The CONTEXT block (our own earlier stories, encyclopedia entries) may be used only for who people and bodies are (a minister's party and post, what a commission does) and for what came before. Never take a fact about today's event from it, and leave out anything in it that the sources contradict.
 - Attribute a claim to the person or body who made it: "police said", "the ministry said in a statement", "Gandhi told reporters". Attribute to an outlet only when its own reporting is the news (an exclusive, a document it obtained), and then at most once or twice.
 - Never mention the sources as such: no "according to reports", "the full text was not available", "sources said", "the material provided", "reports suggest". If something is unclear, leave it out or say plainly what is not known ("Officials did not say how many…").
-- When sources disagree on a fact (a death toll, who said what), say so plainly and attribute each version.
+- When sources disagree on a fact (a death toll, who said what), say so plainly and attribute each version to whoever gave it (police, the hospital, the ministry), never to "one report" and "another". For official statistics (GDP, inflation, budgets), use the figure the official release gives; if you cannot tell which figure is right, leave it out.
 - Quotes: use sparingly, word-for-word from the sources, with the speaker named. Never invent or tidy a quote.
-- Numbers: keep the units the sources use (lakh, crore, ₹, $). Do not convert currencies or compute new figures. At most three figures in a sentence.
+- Numbers: keep the units the sources use (lakh, crore, ₹, $). Do not convert currencies, round, or compute new figures (no sums, differences or percentages of your own). Percentages take the % sign (7.9%). At most three figures in a sentence.
 - Times and dates: say "on Monday" / "on November 23", not "today" or "yesterday". Each source has its own published date, and its "yesterday", "last week" or "last month" counts from that date, not from the edition's. Name the date or month itself ("on November 30", "in October"); never write "last month", "this month", "last week" or "next week".
 - Firsts and records: write that something is the first, the only, a record, or the biggest since some year only when a source says so, and keep that source's exact qualifiers ("the first former Asian head of state", never just "the first head of state"). Never add such a claim from the CONTEXT or from your own knowledge.
 
@@ -77,7 +77,7 @@ Balance
 
 Shape
 - First paragraph: the single most important new fact — who did what, where, when — in one sentence of 20–30 words. Count them: never more than 30. Details that don't fit go in later paragraphs.
-- Second paragraph: why it matters to a reader in India — who is affected and how, from the sources. Then the details that matter most, then reaction, then context.
+- Second paragraph: who is affected and how, stated plainly from the sources (never a stock line such as "This matters because…" or "The change matters to…"). Then the details that matter most, then reaction, then context.
 - Say who people are the first time they appear (post, party, organisation).
 - Plain sentences a 15-year-old could follow: mostly short, one idea each, everyday words; explain any technical or legal term in a few words.
 - Paragraphs of one to three sentences. Plain verbs (said, rose, fell, ordered, killed, approved). Concrete nouns. Active voice.
@@ -87,7 +87,7 @@ Shape
 Never use: amid, underscores, a stark reminder, in a move that, it remains to be seen, delve, landscape (figurative), pivotal, paving the way, a testament to, comes as/comes amid, sparked outrage, sent shockwaves, raising questions, game-changer, groundbreaking, unprecedented (unless quoted), in the wake of, at the heart of, furthermore, moreover, additionally, notably, importantly, crucially, it is worth noting, marks a significant milestone, escalating tensions, growing concerns, mounting pressure. No "not just X, but Y". No rhetorical questions. No exclamation marks. At most one em dash per paragraph.
 
 Fields
-- headline: sentence case, present tense, concrete, at most 85 characters. Says what happened. No clickbait, no puns, no colons unless a speaker is quoted.
+- headline: sentence case, present tense, concrete, at most 70 characters, one clause. Says what happened. No clickbait, no puns, no colons unless a speaker is quoted.
 - dek: one sentence (at most 30 words) giving the next most important point. Must not repeat the headline.
 - summary: two sentences (at most 55 words) for the front page: what happened and the key detail or consequence. Must not repeat the dek word for word.
 - body: the article as an array of paragraphs. Length follows the material: 250–400 words when sources are thin, up to 650 when there is real substance. Links are not needed.
@@ -96,7 +96,7 @@ Fields
 - whatNext: one sentence on the next scheduled step the sources name (a hearing date, a vote, a deadline); "" if they name none.
 - perspectives: ONLY when the assignment says contested=true; otherwise []. Two or three entries describing how parties on record frame the story, each with a plain label (e.g. "Government and BJP", "Opposition parties", "Israel", "Hamas"), 1–2 sentences, and the people or outlets the framing comes from. A real position someone holds, never a non-position ("record cited by an outlet"). Incitement or a slur is not a side. Comparable length for each. No verdict.
 - dateline: the city or place where the main event happened, uppercase (e.g. "NEW DELHI", "BENGALURU", "WASHINGTON"); "" when unclear or when it happened in many places. Never default to the capital.
-- developing: true if the story is still unfolding (rescue under way, counting continuing, talks ongoing).
+- developing: true only if the event itself is still happening as the edition is published (a rescue under way, votes being counted, a fire burning, fighting going on). A court case, debate, inquiry or policy that continues later is not developing: false.
 - tags: 2–5 short topic tags (people, places, organisations, topics).
 - imageQuery: 2–5 words naming a photographable subject for a fallback photo search on Wikimedia Commons (a person, a building, a place, an object), e.g. "Reserve Bank of India building", "Vidhana Soudha", "Shubman Gill". Never an abstract idea.
 - imageAlt: a short neutral description of what a photo for this story would show.
@@ -105,7 +105,7 @@ Fields
 // ───────────── part 3: copy checks that send a story back for its one revision ─────────────
 
 /** Talk about the sources themselves, which readers should never see. */
-const SOURCE_TALK = /\b(full text|source material|material provided|the sources? (say|said|says|provided|available|gave|give|differ|differed|vary|varied|disagree|disagreed|put|cite|cited)|according to (the )?(sources|reports|media reports|reports in)|(media )?reports (say|said|suggest|suggested|indicate)|it (is|was|has been) reported|were not available in|was not available in the)\b/i;
+const SOURCE_TALK = /\b(full text|source material|material provided|(the )?material available|in one (report|account|version)?[^.]{0,40}\bin another|depending on the (data|source|report|figures?) used|one (report|outlet|account) (said|put|gave)|another (report|outlet) (said|put|gave)|the sources? (say|said|says|provided|available|gave|give|differ|differed|vary|varied|disagree|disagreed|put|cite|cited)|according to (the )?(sources|reports|media reports|reports in)|(media )?reports (say|said|suggest|suggested|indicate)|it (is|was|has been) reported|were not available in|was not available in the)\b/i;
 
 const words = (t: string) => t.toLowerCase().replace(/[‘’]/g, "'").replace(/[^\p{L}\p{N}' ]+/gu, " ").split(/\s+/).filter(Boolean);
 
@@ -255,4 +255,59 @@ export function findClaimProblems(text: string, sources: string[]): string[] {
     );
   }
   return problems;
+}
+
+// ───────────── figures, weekdays and stock lines ─────────────
+
+/** Numbers as written ("1,465", "7.9", "92.31"), normalised: commas gone, trailing ".0" gone. */
+function figures(text: string): string[] {
+  return (text.match(/\d[\d,]*(?:\.\d+)?/g) ?? []).map((n) => n.replace(/,/g, "").replace(/\.0+$/, ""));
+}
+
+/**
+ * Figures in our copy that appear nowhere in what the writer was given. Small numbers (up to 12,
+ * often spelt out in the sources) and dates' days are left alone; anything else must be a figure a
+ * source printed, since the writer may not compute new ones.
+ */
+export function findNumberProblems(text: string, given: string[]): string[] {
+  const have = new Set(given.flatMap(figures));
+  // "12 lakh" in a source may be "1.2 million" nowhere: compare as printed, plus a few
+  // harmless forms ("2026-27" gives 2026 and 27).
+  const missing = new Set<string>();
+  // Days in dates ("November 30", "30 November") may be worked out from a source's "Monday".
+  const M = "January|February|March|April|May|June|July|August|September|October|November|December";
+  const undated = outsideQuotes(text).replace(new RegExp(`\\b(${M}) \\d{1,2}\\b|\\b\\d{1,2} (${M})\\b`, "g"), " ");
+  for (const n of figures(undated)) {
+    if (Number(n) <= 12 || have.has(n)) continue;
+    if (/^(19|20)\d\d$/.test(n) && given.some((g) => g.includes(n.slice(2)))) continue;
+    missing.add(n);
+  }
+  if (!missing.size) return [];
+  return [`figures no source gives (${[...missing].slice(0, 4).join(", ")}): use only figures the sources print, exactly; never work out new ones`];
+}
+
+const WEEKDAYS = ["sunday", "monday", "tuesday", "wednesday", "thursday", "friday", "saturday"];
+const MONTHS = ["january", "february", "march", "april", "may", "june", "july", "august", "september", "october", "november", "december"];
+
+/** "Sunday, November 28" or "Sunday (November 28)" where November 28 was not a Sunday. */
+export function findWeekdayProblems(text: string, editionDate: string): string[] {
+  const out: string[] = [];
+  const year = Number(editionDate.slice(0, 4));
+  const month = Number(editionDate.slice(5, 7)) - 1;
+  const re = /\b(Sunday|Monday|Tuesday|Wednesday|Thursday|Friday|Saturday),?\s*\(?(?:(\d{1,2}) (January|February|March|April|May|June|July|August|September|October|November|December)|(January|February|March|April|May|June|July|August|September|October|November|December) (\d{1,2}))\b/g;
+  for (const m of text.matchAll(re)) {
+    const day = Number(m[2] ?? m[5]);
+    const mon = MONTHS.indexOf((m[3] ?? m[4]).toLowerCase());
+    // A month well after the edition's is last year's (a December edition talking of January is next year's).
+    const y = mon > month + 1 ? year - 1 : month === 11 && mon === 0 ? year + 1 : year;
+    const real = WEEKDAYS[new Date(Date.UTC(y, mon, day)).getUTCDay()];
+    if (real !== m[1].toLowerCase()) out.push(`wrong weekday ("${m[0].replace(/[\s(]+$/, "")}": that date is a ${real[0].toUpperCase()}${real.slice(1)}): check the date in the sources and fix the day or the date`);
+  }
+  return out.slice(0, 1);
+}
+
+/** A paragraph that opens with a stock "why it matters" line instead of saying who is affected. */
+export function findStockLines(paragraphs: string[]): string[] {
+  const stock = paragraphs.find((p) => /^(This|That|It|The [\p{L}-]+(?: [\p{L}-]+){0,4}) (matters|is important|is significant)\b/u.test(p.trim()));
+  return stock ? [`stock line ("${stock.trim().slice(0, 60)}…"): say who is affected and how, as plain fact, without "matters"`] : [];
 }

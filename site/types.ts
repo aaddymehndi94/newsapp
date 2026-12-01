@@ -30,6 +30,9 @@ export interface StoryImage {
   width?: number;
   height?: number;
   kind: "outlet" | "wikimedia";
+  /** When the report the picture came from was published (ISO): pictures are dated, as the
+   *  Ministry of I&B's advisory to digital publishers of 2 Nov 2026 asks. */
+  published?: string;
 }
 
 export interface StoryVideo {
