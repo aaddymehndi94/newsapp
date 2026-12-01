@@ -4,7 +4,7 @@
 import type { Edition, Story } from "../types.ts";
 import { rowStory } from "./front.ts";
 import type { SiteCtx } from "./layout.ts";
-import { ICON_BACK, page, slimMasthead } from "./layout.ts";
+import { ICON_BACK, SITE_ORIGIN, cardPath, page, slimMasthead } from "./layout.ts";
 import {
   byId,
   editionName,
@@ -212,10 +212,39 @@ ${more.length ? `<section class="kr-block"><h2 class="kr-title">Also in this edi
 <p class="back-foot">${backLink(ed, s, ctx, "back back--foot", `Back to the ${editionName(ed).toLowerCase()}`)}</p>
 </div>`;
 
+  const url = `${SITE_ORIGIN}${storyPath(ed.id, s.id)}`;
+  const card = cardPath(ctx, ed.id, s.id);
+  const fixed = (s.corrections ?? []).map((c) => c.date).sort().pop();
+  const modified = fixed ? new Date(`${fixed}T12:00:00+05:30`).toISOString() : undefined;
   return page({
     title: `${s.headline} · Measured Edition`,
     description: has(s.dek) ? s.dek : s.summary,
     canonicalPath: storyPath(ed.id, s.id),
+    share: {
+      type: "article",
+      image: card,
+      imageAlt: `${s.headline} (Measured Edition)`,
+      published: ed.publishedAt,
+      modified,
+      section: sec,
+      jsonLd: {
+        "@context": "https://schema.org",
+        "@type": "NewsArticle",
+        headline: s.headline.slice(0, 110),
+        description: has(s.dek) ? s.dek : s.summary,
+        url,
+        mainEntityOfPage: url,
+        datePublished: ed.publishedAt,
+        ...(modified ? { dateModified: modified } : {}),
+        ...(card ? { image: [`${SITE_ORIGIN}${card}`] } : {}),
+        articleSection: sec,
+        inLanguage: "en-IN",
+        author: { "@type": "Organization", name: "Measured Edition", url: `${SITE_ORIGIN}/standards/` },
+        publisher: { "@type": "Organization", name: "Measured Edition", url: SITE_ORIGIN },
+        isBasedOn: s.sources.map((x) => safeHttpUrl(x.url)).filter(Boolean),
+        ...(s.tags.length ? { keywords: s.tags.join(", ") } : {}),
+      },
+    },
     bodyClass: "page-article",
     bodyAttrs: { "data-edition": ed.id, "data-story": `${ed.id}/${s.id}` },
     header: slimMasthead(ctx, backLink(ed, s, ctx, "back", "Back")),

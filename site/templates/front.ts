@@ -2,7 +2,7 @@
 
 import type { Edition, Story } from "../types.ts";
 import type { SiteCtx } from "./layout.ts";
-import { frontMasthead, page } from "./layout.ts";
+import { SITE_ORIGIN, cardPath, frontMasthead, page } from "./layout.ts";
 import { culturePanel, marketsPanel, techPanel, weatherPanel } from "./panels.ts";
 import {
   byId,
@@ -266,7 +266,7 @@ ${stats}
 </section>`;
 }
 
-export function renderFront(ed: Edition, ctx: SiteCtx): string {
+export function renderFront(ed: Edition, ctx: SiteCtx, opts: { root?: boolean } = {}): string {
   const { lead, sections } = frontLayout(ed);
   const [top, ...subs] = lead;
   const main = `${tabBar(sections)}
@@ -279,8 +279,25 @@ ${subs.length ? `<div class="rows subs">${subs.map((s) => rowStory(ed, s, { with
 ${sections.map((s) => sectionBlock(ed, s)).join("\n")}
 ${colophon(ed, ctx)}
 </div>`;
+  const root = opts.root === true;
   return page({
-    title: `Measured Edition · ${editionName(ed)}, ${longDate(ed.date)}`,
+    title: root ? "Measured Edition · Balanced daily news from India and the world" : `Measured Edition · ${editionName(ed)}, ${longDate(ed.date)}`,
+    share: {
+      image: cardPath(ctx),
+      imageAlt: "Measured Edition: the day’s news from India and the world, balanced across outlets",
+      ...(root
+        ? {
+            jsonLd: {
+              "@context": "https://schema.org",
+              "@type": "WebSite",
+              name: "Measured Edition",
+              url: `${SITE_ORIGIN}/`,
+              description: "A free daily news edition from India: every story written from several outlets’ reporting, with every source linked and its leaning shown.",
+              inLanguage: "en-IN",
+            },
+          }
+        : {}),
+    },
     description: top ? `${top.headline}. ${top.dek}` : "Measured Edition: the day's news, balanced and in one place.",
     // The latest edition lives at "/"; older editions keep their own address.
     canonicalPath: ed.id === ctx.latest.id ? "/" : editionPath(ed.id),

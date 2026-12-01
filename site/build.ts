@@ -17,7 +17,8 @@ import { renderFront } from "./templates/front.ts";
 import { renderStandards } from "./templates/standards.ts";
 import { renderCorrections } from "./templates/pages.ts";
 import type { SiteCtx } from "./templates/layout.ts";
-import { editionPath, esc, storyPath } from "./templates/helpers.ts";
+import { dayMonthYear, editionPath, esc, sectionName, storyPath } from "./templates/helpers.ts";
+import { siteCard, storyCard } from "./og.ts";
 import { ANALYTICS_REPORT, ANALYTICS_SCRIPT, HEAD_SCRIPT, SITE_ORIGIN } from "./templates/layout.ts";
 import type { Edition } from "./types.ts";
 
@@ -29,6 +30,26 @@ export interface BuildOptions {
   outDir: string;
   /** Silence warnings (tests). */
   quiet?: boolean;
+  /** Draw share cards (default true; never for fixture builds). */
+  cards?: boolean;
+}
+
+/** Editions whose stories get their own share card: links are shared in the first days. */
+const CARD_EDITIONS = 3;
+
+/** Share cards for the newest editions' stories, plus the site's own card. */
+async function writeCards(outDir: string, editions: Edition[]): Promise<Set<string>> {
+  const done = new Set<string>();
+  await mkdir(path.join(outDir, "og"), { recursive: true });
+  await writeFile(path.join(outDir, "og", "site.png"), await siteCard());
+  for (const ed of editions.slice(-CARD_EDITIONS)) {
+    await mkdir(path.join(outDir, "og", ed.id), { recursive: true });
+    for (const s of ed.stories) {
+      await writeFile(path.join(outDir, "og", ed.id, `${s.id}.png`), await storyCard(s, sectionName(ed, s.section), dayMonthYear(ed.date)));
+    }
+    done.add(ed.id);
+  }
+  return done;
 }
 
 export interface BuildResult {
@@ -145,6 +166,9 @@ ${html}
 /404.html
 ${html}
 
+/og/*
+  Cache-Control: public, max-age=86400
+
 /assets/*
   Cache-Control: public, max-age=31536000, immutable
 `;
@@ -188,6 +212,7 @@ export async function buildSite(opts: BuildOptions): Promise<BuildResult> {
   const latest = editions[editions.length - 1];
   const sample = editions.some((e) => e.fixture === true);
   const ctx: SiteCtx = { editions, latest, sample, ...assets };
+  if (!sample && opts.cards !== false) ctx.cards = await writeCards(opts.outDir, editions);
 
   let pages = 0;
   const put = async (rel: string, html: string) => {
@@ -201,7 +226,7 @@ export async function buildSite(opts: BuildOptions): Promise<BuildResult> {
       await put(path.join("e", ed.id, story.id, "index.html"), renderArticle(ed, story, ctx));
     }
   }
-  await put("index.html", renderFront(latest, ctx));
+  await put("index.html", renderFront(latest, ctx, { root: true }));
   await put(path.join("archive", "index.html"), renderArchive(ctx));
   await put(path.join("standards", "index.html"), renderStandards(ctx));
   await put(path.join("corrections", "index.html"), renderCorrections(ctx));

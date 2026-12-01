@@ -12,6 +12,29 @@ export interface SiteCtx {
   css: string;
   js: string;
   fontPreloads: string[];
+  /** Editions whose stories have their own share card at /og/<edition>/<story>.png. */
+  cards?: Set<string>;
+}
+
+/** The share card for a story, or the site's card when the story has none. */
+export function cardPath(ctx: SiteCtx, editionId?: string, storyId?: string): string | undefined {
+  if (ctx.sample) return undefined;
+  if (editionId && storyId && ctx.cards?.has(editionId)) return `/og/${editionId}/${storyId}.png`;
+  return ctx.cards ? "/og/site.png" : undefined;
+}
+
+/** What a link preview and a search engine read about a page beyond its title and description. */
+export interface ShareMeta {
+  /** Site path of the share card (1200×630 PNG). */
+  image?: string;
+  imageAlt?: string;
+  type?: "article" | "website";
+  /** ISO times, articles only. */
+  published?: string;
+  modified?: string;
+  section?: string;
+  /** schema.org data for the page, written as JSON-LD. */
+  jsonLd?: Record<string, unknown>;
 }
 
 /**
@@ -48,6 +71,7 @@ export interface PageOpts {
   /** Keep this page out of search (the 404 page). Fixture builds are always kept out. */
   noindex?: boolean;
   description?: string;
+  share?: ShareMeta;
   bodyClass: string;
   bodyAttrs?: Record<string, string>;
   header: string;
@@ -71,6 +95,7 @@ export function page(o: PageOpts): string {
 ${o.description ? `<meta name="description" content="${esc(o.description)}">` : ""}
 ${o.ctx.sample ? `<meta name="robots" content="noindex, nofollow">` : o.noindex ? `<meta name="robots" content="noindex">` : ""}
 ${o.canonicalPath && !o.ctx.sample ? `<link rel="canonical" href="${SITE_ORIGIN}${esc(o.canonicalPath)}">` : ""}
+${o.ctx.sample ? "" : shareTags(o)}
 <meta name="color-scheme" content="light dark">
 <meta name="theme-color" content="${THEME_COLORS.light}" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="${THEME_COLORS.dark}" media="(prefers-color-scheme: dark)">
@@ -91,6 +116,39 @@ ${footer(o.ctx)}
 </body>
 </html>
 `;
+}
+
+/** JSON for a <script> data block: "<" escaped so no string inside can close the tag. */
+export function jsonForScript(data: unknown): string {
+  return JSON.stringify(data).replace(/</g, "\\u003c");
+}
+
+function shareTags(o: PageOpts): string {
+  const sh = o.share ?? {};
+  const title = o.title.replace(/ · Measured Edition$/, "");
+  const tags = [
+    `<meta property="og:site_name" content="Measured Edition">`,
+    `<meta property="og:type" content="${sh.type ?? "website"}">`,
+    `<meta property="og:title" content="${esc(title)}">`,
+    o.description ? `<meta property="og:description" content="${esc(o.description)}">` : "",
+    o.canonicalPath ? `<meta property="og:url" content="${SITE_ORIGIN}${esc(o.canonicalPath)}">` : "",
+    `<meta property="og:locale" content="en_IN">`,
+  ];
+  if (sh.image) {
+    tags.push(
+      `<meta property="og:image" content="${SITE_ORIGIN}${esc(sh.image)}">`,
+      `<meta property="og:image:type" content="image/png">`,
+      `<meta property="og:image:width" content="1200">`,
+      `<meta property="og:image:height" content="630">`,
+      `<meta property="og:image:alt" content="${esc(sh.imageAlt ?? title)}">`,
+      `<meta name="twitter:card" content="summary_large_image">`,
+    );
+  }
+  if (sh.published) tags.push(`<meta property="article:published_time" content="${esc(sh.published)}">`);
+  if (sh.modified) tags.push(`<meta property="article:modified_time" content="${esc(sh.modified)}">`);
+  if (sh.section) tags.push(`<meta property="article:section" content="${esc(sh.section)}">`);
+  if (sh.jsonLd) tags.push(`<script type="application/ld+json">${jsonForScript(sh.jsonLd)}</script>`);
+  return tags.filter(Boolean).join("\n");
 }
 
 const ICON_THEME = `<svg viewBox="0 0 20 20" width="20" height="20" aria-hidden="true" focusable="false"><circle cx="10" cy="10" r="7.25" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M10 2.75a7.25 7.25 0 0 1 0 14.5z" fill="currentColor"/></svg>`;
