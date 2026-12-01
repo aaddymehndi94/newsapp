@@ -383,7 +383,7 @@
       "summary": "India's economy grew 7.9% in the second quarter of 2026-27, up from 7.8% in April–June and above the RBI's 7.2% estimate. The data come days before the central bank's policy decision, where another rate rise is widely expected.",
       "body": [
         "India's economy grew 7.9% in July–September, above the Reserve Bank of India's 7.2% estimate, according to government data released on Monday.",
-        "The figure matters for households and businesses because the RBI announces its interest rate decision this week. Retail inflation rose to 6.09% in October, above the central bank's 6% upper limit. The RBI raised its repo rate, the rate at which it lends to banks, by 25 basis points last month. Another rise is widely expected, and economists said the strong growth gives it room to act.",
+        "The figure matters for households and businesses because the RBI announces its interest rate decision this week. Retail inflation rose to 6.09% in October, above the central bank's 6% upper limit. The RBI raised its repo rate, the rate at which it lends to banks, by 25 basis points in October. Another rise is widely expected, and economists said the strong growth gives it room to act.",
         "The National Statistics Office said growth in the first half of the year was 7.9%, against 7.5% a year earlier. Growth in the same quarter last year was 8.1%. A Reuters poll of economists had expected 7.6%. Nominal GDP, which is not adjusted for inflation, grew 12.5%.",
         "Manufacturing, utilities and construction drove the rise. Electricity, gas and water services grew 10.8%, and construction grew 9.8%, the fastest since July–September 2023. Accounts of the data differ on manufacturing, which was reported at 9.3% in one and 12% in another. Exports grew 15.3%, the highest in the series.",
         "Several segments slowed. Agriculture, which employs more than 40% of India's workforce, grew 2.1% against 3.6% in April–June. Trade, hotels and transport grew 6.9%, and public administration and defence grew 4.55%. One account said government spending fell 0.9% year-on-year. Another said only that it was subdued.",
@@ -399,7 +399,7 @@
         "The IMF raised its 2026 forecast for India to 7% in October from 6.4% in July.",
         "The RBI's October bulletin put full-year 2026-27 growth at 7.1%."
       ],
-      "background": "The RBI raised the repo rate by 25 basis points last month, its first increase since 2023, and moved its stance to \"calibrated tightening\". April–June growth was 7.8%, above the RBI's 7% forecast, and the Opposition disputed those figures in September.",
+      "background": "The RBI raised the repo rate by 25 basis points in October, its first increase since 2023, and moved its stance to \"calibrated tightening\". April–June growth was 7.8%, above the RBI's 7% forecast, and the Opposition disputed those figures in September.",
       "storySoFar": false,
       "whatNext": "The RBI is due to announce its rate decision later this week, and another increase is widely expected.",
       "readingGrade": 10.6,
@@ -448,7 +448,13 @@
         "Nirmala Sitharaman",
         "Inflation"
       ],
-      "readingMinutes": 2
+      "readingMinutes": 2,
+      "corrections": [
+        {
+          "date": "2026-12-01",
+          "text": "An earlier version of this story said the RBI raised its repo rate last month. The rise was announced in October, not November."
+        }
+      ]
     },
     {
       "id": "tmc-issues-fresh-whip-to-oppose-delimitation-bills-after-rebel-mp-s",
@@ -3041,7 +3047,7 @@
       "summary": "Former Philippine president Rodrigo Duterte, 81, pleaded not guilty to three counts of crimes against humanity as his trial opened at the International Criminal Court in The Hague. Prosecutors said he led a campaign of killings; his lawyers dispute the case.",
       "body": [
         "Former Philippine president Rodrigo Duterte pleaded not guilty to all three counts of crimes against humanity on Monday as his trial opened at the International Criminal Court in The Hague.",
-        "The charges concern killings during his anti-drug campaign, which rights groups say took thousands of lives, mostly among the urban poor. The trial is the first of a former head of state or government at the court, and Duterte is the first Asian leader tried there.",
+        "The charges concern killings during his anti-drug campaign, which rights groups say took thousands of lives, mostly among the urban poor. Duterte is the first former Asian head of state to stand trial at the court.",
         "Duterte, 81, stood to enter the plea before presiding Judge Joanna Korner. \"I plead not guilty, your honor, to all the three charges,\" he said. He has been allowed to sit through most of the proceedings because of his age and health, with 30-minute breaks between one-hour sessions.",
         "The charges cover murders and attempted murders between 2011 and 2019, during his time as mayor of Davao City and then as president from 2016 to 2022. The sources gave differing counts: one said 76 murders and two attempted murders across 49 incidents, another 84 murders and two attempted murders. Prosecutors say the cases are only a sample of the killings.",
         "Deputy Prosecutor Nazhat Khan told the court Duterte \"was clear and unapologetic about his objective to neutralize, including through murder, alleged criminals in the Philippines\". She said he gave \"moral, logistical and financial support\" to killers, including police officers and hitmen.",
@@ -3116,7 +3122,13 @@
         "Philippines",
         "Drug war"
       ],
-      "readingMinutes": 2
+      "readingMinutes": 2,
+      "corrections": [
+        {
+          "date": "2026-12-01",
+          "text": "An earlier version of this story said the trial was the first of a former head of state or government at the International Criminal Court. That was wrong: Laurent Gbagbo, a former president of Côte d’Ivoire, was tried there from 2016. Duterte is the first former Asian head of state to stand trial at the court."
+        }
+      ]
     },
     {
       "id": "foreign-peacekeepers-could-enter-gaza-in-january-after-israel",

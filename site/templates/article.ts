@@ -15,6 +15,7 @@ import {
   inline,
   istClock,
   leaningMark,
+  dayMonthYear,
   paragraphs,
   pic,
   placeName,
@@ -85,6 +86,15 @@ function context(s: Story): string {
   if (has(s.background) && !s.storySoFar) parts.push(`<section class="ctx" aria-labelledby="bg-h"><h2 class="sub-title" id="bg-h">Background</h2>${paragraphs(s.background)}</section>`);
   if (has(s.whyItMatters)) parts.push(`<section class="ctx" aria-labelledby="wim-h"><h2 class="sub-title" id="wim-h">Why it matters</h2>${paragraphs(s.whyItMatters)}</section>`);
   return parts.join("\n");
+}
+
+/** Fixes made after publication, as newspapers print them: what was wrong and what is right. */
+function corrections(s: Story): string {
+  const cs = (s.corrections ?? []).filter((c) => has(c.text));
+  if (!cs.length) return "";
+  return `<aside class="analysis-note correction-note" aria-label="Corrections">${cs
+    .map((c) => `<p><strong>Correction, ${esc(dayMonthYear(c.date))}.</strong> ${esc(c.text)}</p>`)
+    .join("")}<p><a href="/corrections/">All corrections</a></p></aside>`;
 }
 
 function disclosure(s: Story): string {
@@ -187,6 +197,7 @@ ${storySoFar(s)}
 <div class="story-body">
 ${s.body.filter(has).map((p) => `<p>${inline(p)}</p>`).join("\n")}
 </div>
+${corrections(s)}
 ${disclosure(s)}
 ${video(s)}
 ${context(s)}

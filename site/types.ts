@@ -73,6 +73,8 @@ export interface Story {
   special?: { kind: "under-reported"; label: string; basedOn: string[] };
   /** The under-reported piece: what we could not check ourselves. */
   notChecked?: string;
+  /** Errors fixed after publication, oldest first; each is shown on the story and on /corrections/. */
+  corrections?: Correction[];
   perspectives?: Perspective[];
   dateline?: string;
   developing?: boolean;
@@ -81,6 +83,13 @@ export interface Story {
   sources: StorySource[];
   tags: string[];
   readingMinutes: number;
+}
+
+export interface Correction {
+  /** When the fix was made (YYYY-MM-DD, IST). */
+  date: string;
+  /** What was wrong and what is right, in one or two sentences. */
+  text: string;
 }
 
 export interface EditionSection {

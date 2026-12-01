@@ -147,6 +147,7 @@ function footer(ctx: SiteCtx): string {
 <a href="/">Latest edition</a>
 <a href="/archive/">All editions</a>
 <a href="/standards/">How we work</a>
+<a href="/corrections/">Corrections</a>
 </nav>
 </div>
 </footer>`;

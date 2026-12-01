@@ -92,6 +92,10 @@ export function istClock(iso: string): string {
 export function longDate(date: string): string {
   return fmt({ weekday: "long", day: "numeric", month: "long", year: "numeric" }).format(new Date(`${date}T12:00:00+05:30`));
 }
+/** "24 November 2026" */
+export function dayMonthYear(date: string): string {
+  return fmt({ day: "numeric", month: "long", year: "numeric" }).format(new Date(`${date}T12:00:00+05:30`));
+}
 /** "Tue, 24 Nov" */
 export function shortDate(date: string): string {
   return fmt({ weekday: "short", day: "numeric", month: "short" }).format(new Date(`${date}T12:00:00+05:30`));

@@ -841,3 +841,14 @@ a.source-title:hover { text-decoration-color: currentColor; }
   .tabs, .topbar, .theme-toggle, .keep-reading, .back-foot, .site-foot, .skip, .video { display: none !important; }
   body { background: #fff; color: #000; }
 }
+
+/* ---------- corrections ---------- */
+.correction-note { margin-top: 22px; }
+.corr-list { list-style: none; padding: 0; margin: 24px 0 0; }
+.corr { padding: 16px 0; border-top: 1px solid var(--rule); }
+.corr-date { font: 600 0.8125rem/1.3 var(--sans); color: var(--ink-3); }
+.corr-story { margin-top: 4px; font: 700 1.125rem/1.3 var(--serif); }
+.corr-story a { color: var(--ink); text-decoration: none; }
+.corr-story a:hover { text-decoration: underline; text-underline-offset: 3px; }
+.corr-text { margin-top: 6px; font: 400 1rem/1.55 var(--serif); color: var(--ink-2); max-width: 68ch; }
+.corr-none { margin-top: 24px; color: var(--ink-3); }

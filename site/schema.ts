@@ -59,6 +59,10 @@ export const StorySchema = z.looseObject({
   whyItMatters: z.string().optional(),
   whatNext: z.string().optional(),
   notChecked: z.string().optional(),
+  corrections: z
+    .array(z.looseObject({ date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/), text: z.string().min(1) }))
+    .optional()
+    .catch(undefined),
   disclosure: z.string().optional().catch(undefined),
   special: z
     .looseObject({ kind: z.literal("under-reported"), label: z.string().min(1), basedOn: z.array(z.string()).default([]) })
