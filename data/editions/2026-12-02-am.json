@@ -1874,30 +1874,6 @@
         "kind": "outlet",
         "published": "2026-12-01T12:38:48.000Z"
       },
-      "chart": {
-        "title": "Current account deficit",
-        "unit": "$ billion",
-        "kind": "compare",
-        "points": [
-          {
-            "label": "Jul-Sep 2025",
-            "value": 18.8
-          },
-          {
-            "label": "Jul-Sep 2026",
-            "value": 19.2
-          },
-          {
-            "label": "Apr-Sep 2025",
-            "value": 22.6
-          },
-          {
-            "label": "Apr-Sep 2026",
-            "value": 25.4
-          }
-        ],
-        "note": "Reserve Bank of India, preliminary data"
-      },
       "sources": [
         {
           "outlet": "Reserve Bank of India",
@@ -2117,14 +2093,6 @@
           {
             "label": "Oilseeds",
             "value": 23.95
-          },
-          {
-            "label": "Groundnut",
-            "value": 11.17
-          },
-          {
-            "label": "Soybean",
-            "value": 10.24
           },
           {
             "label": "Pulses",

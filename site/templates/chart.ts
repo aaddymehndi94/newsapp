@@ -23,8 +23,11 @@ export function chartValue(c: StoryChart, v: number): string {
 
 function caption(c: StoryChart): string {
   const unit = c.unit.trim() && c.unit.trim() !== "%" ? ` (${esc(c.unit.trim())})` : c.unit.trim() === "%" ? " (%)" : "";
-  return `<figcaption class="chart-cap"><span class="chart-title">${esc(c.title)}${unit}</span>${
-    c.note.trim() ? `<span class="chart-note">Figures: ${esc(c.note.trim())}, as reported</span>` : ""
+  // The note should be just who published the figures, but is sometimes a sentence of its own.
+  const note = c.note.trim().replace(/[.;,\s]+$/, "");
+  const source = !note ? "" : /^(figures|source|data|according)\b/i.test(note) ? note : `Source: ${note}`;
+  return `<figcaption class="schart-cap"><span class="schart-title">${esc(c.title)}${unit}</span>${
+    source ? `<span class="schart-note">${esc(source)}</span>` : ""
   }</figcaption>`;
 }
 
@@ -37,9 +40,9 @@ function table(c: StoryChart): string {
 function columns(c: StoryChart): string {
   const max = Math.max(...c.points.map((p) => p.value)) || 1;
   const last = c.points.length - 1;
-  return `<div class="chart-cols n-${c.points.length}" aria-hidden="true">${c.points
+  return `<div class="schart-cols n-${c.points.length}" aria-hidden="true">${c.points
     .map(
-      (p, i) => `<div class="chart-col${i === last ? " is-key" : ""}" title="${esc(`${p.label}: ${chartValue(c, p.value)}`)}"><span class="chart-well"><span class="chart-val">${esc(chartValue(c, p.value))}</span><span class="chart-colbar p-${pct(p.value / max)}"></span></span><span class="chart-lab">${esc(p.label)}</span></div>`,
+      (p, i) => `<div class="schart-col${i === last ? " is-key" : ""}" title="${esc(`${p.label}: ${chartValue(c, p.value)}`)}"><span class="schart-well"><span class="schart-val">${esc(chartValue(c, p.value))}</span><span class="schart-colbar p-${pct(p.value / max)}"></span></span><span class="schart-lab">${esc(p.label)}</span></div>`,
     )
     .join("")}</div>`;
 }
@@ -49,13 +52,13 @@ function bars(c: StoryChart): string {
   const hi = Math.max(0, ...c.points.map((p) => p.value));
   const span = hi - lo || 1;
   const zero = ((0 - lo) / span) * 100;
-  return `<div class="chart-bars${lo < 0 ? " has-neg" : ""}" aria-hidden="true">${c.points
+  return `<div class="schart-bars${lo < 0 ? " has-neg" : ""}" aria-hidden="true">${c.points
     .map((p) => {
       const w = Math.abs(p.value) / span;
       const left = p.value < 0 ? zero / 100 - w : zero / 100;
-      return `<div class="chart-row" title="${esc(`${p.label}: ${chartValue(c, p.value)}`)}"><span class="chart-lab">${esc(p.label)}</span><span class="chart-track"><span class="chart-bar p-${pct(w)} o-${pct(left)}${p.value < 0 ? " is-neg" : ""}"></span>${
-        lo < 0 ? `<span class="chart-zero o-${pct(zero / 100)}"></span>` : ""
-      }</span><span class="chart-val">${esc(chartValue(c, p.value))}</span></div>`;
+      return `<div class="schart-row" title="${esc(`${p.label}: ${chartValue(c, p.value)}`)}"><span class="schart-lab">${esc(p.label)}</span><span class="schart-track"><span class="schart-bar p-${pct(w)} o-${pct(left)}${p.value < 0 ? " is-neg" : ""}"></span>${
+        lo < 0 ? `<span class="schart-zero o-${pct(zero / 100)}"></span>` : ""
+      }</span><span class="schart-val">${esc(chartValue(c, p.value))}</span></div>`;
     })
     .join("")}</div>`;
 }
@@ -63,5 +66,5 @@ function bars(c: StoryChart): string {
 export function renderChart(c: StoryChart | undefined): string {
   if (!c || c.points.length < 3) return "";
   const negative = c.points.some((p) => p.value < 0);
-  return `<figure class="chart">${caption(c)}${c.kind === "time" && !negative ? columns(c) : bars(c)}${table(c)}</figure>`;
+  return `<figure class="schart">${caption(c)}${c.kind === "time" && !negative ? columns(c) : bars(c)}${table(c)}</figure>`;
 }
