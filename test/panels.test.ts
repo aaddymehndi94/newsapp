@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { cpcbAqi, last24Mean, latestScan } from "../pipeline/panels/weather.ts";
-import { parseIbja, parseNseClose, quoteFrom } from "../pipeline/panels/markets.ts";
+import { parseIbja, quoteFrom } from "../pipeline/panels/markets.ts";
 import { readmeExcerpt } from "../pipeline/panels/tech.ts";
 import { weatherWords } from "../site/templates/panels.ts";
 import { PanelsSchema } from "../site/schema.ts";
@@ -27,14 +27,6 @@ test("latest satellite scan comes from the layer's time dimension", () => {
   const caps = `<Layer><Name>msg_iodc:ir108</Name><Dimension name="time" default="current">2020-08-01T00:00:00.000Z/2026-11-24T02:00:00.000Z/PT15M</Dimension></Layer>`;
   assert.equal(latestScan(caps), "2026-11-24T02:00:00.000Z");
   assert.equal(latestScan("<Name>other</Name>"), undefined);
-});
-
-test("NSE closing file is parsed by column name", () => {
-  const csv = "Index Name,Index Date,Open Index Value,High Index Value,Low Index Value,Closing Index Value,Points Change,Change(%)\nNifty 50,23-11-2026,25929.15,25992.6,25343.85,25349.65,-450.95,-1.75\nNifty Bank,23-11-2026,1,2,3,62585.35,-1,-1\n";
-  const m = parseNseClose(csv);
-  assert.equal(m.get("Nifty 50"), 25349.65);
-  assert.equal(m.get("Nifty Bank"), 62585.35);
-  assert.equal(parseNseClose("<html>not found</html>").size, 0);
 });
 
 test("IBJA rates come from the page's embedded JSON", () => {
@@ -159,4 +151,29 @@ test("GitHub repos: fast risers only, with forks, fastest first", async () => {
     r("b/rocket", 1200, 90, 2), // listed by both searches
   ], now);
   assert.deepEqual(out.map((x) => [x.full_name, x.perDay]), [["b/rocket", 600], ["a/steady", 150]]);
+});
+
+test("GIFT Nifty: price and previous close from a broker's page, in either wording", async () => {
+  const { parseGiftNifty } = await import("../pipeline/panels/markets.ts");
+  const kotak = `<div class="text-grey-35 my-[15px] xl:px-0">As on <!-- -->07 Dec 2026<!-- -->, the <!-- -->GIFT Nifty<!-- --> is trading at<!-- --> <!-- -->25994.5<!-- -->, <!-- -->up<!-- --> by <!-- -->0.00<!-- -->% from the previous close of <!-- -->25994<!-- -->. The index opened at <!-- -->25950<!-- -->.</div>`;
+  assert.deepEqual(parseGiftNifty(kotak), { date: "2026-12-07", value: 25994.5, prevClose: 25994 });
+  const fivePaisa = `<p>As on 08 Dec 2026 02:44 AM , Gift Nifty live price: <span>26,051.50</span> , down by <span>-0.03 %</span> from the previous close of 26,060.00. It opened</p>`;
+  assert.deepEqual(parseGiftNifty(fivePaisa), { date: "2026-12-08", value: 26051.5, prevClose: 26060 });
+  assert.equal(parseGiftNifty("<p>GIFT Nifty is closed</p>"), undefined);
+});
+
+test("markets history: fetched closes merge into the stored ones, so a gap or a bad day keeps the chart", async () => {
+  const { mergeHistory } = await import("../pipeline/panels/markets.ts");
+  const stored = { "2026-11-27": 100, "2026-12-01": 101, "2026-12-03": 103 };
+  const merged = mergeHistory(stored, [{ date: "2026-12-02", value: 102 }, { date: "2026-12-03", value: 103.5 }], "2026-12-07");
+  assert.deepEqual(merged, { "2026-11-27": 100, "2026-12-01": 101, "2026-12-02": 102, "2026-12-03": 103.5 });
+  // Older than 60 days drops out.
+  assert.deepEqual(mergeHistory({ "2026-09-01": 1 }, [], "2026-12-07"), {});
+});
+
+test("markets: a quote whose last value is more than five days old is left off the board", async () => {
+  const { isStale } = await import("../pipeline/panels/markets.ts");
+  assert.equal(isStale("2026-11-30", "2026-12-07"), true);
+  assert.equal(isStale("2026-12-04", "2026-12-07"), false); // Friday's close on a Monday
+  assert.equal(isStale("2026-12-02", "2026-12-07"), false); // five days: a long weekend
 });

@@ -166,12 +166,14 @@ function quoteTile(q: MarketQuote): string {
   const h = q.history;
   const start = h.length > 2 ? h[0] : undefined;
   const sinceChange = start ? q.value - start.value : 0;
-  const when = q.id === "bitcoin" ? "Latest price" : `${dayMonth(q.asOf)} close`;
+  // GIFT Nifty trades overnight until 2:45 am, so its figure is the last trade, not a close.
+  const when = q.id === "bitcoin" ? "Latest price" : q.id === "giftnifty" ? `Last trade, ${dayMonth(q.asOf)}` : `${dayMonth(q.asOf)} close`;
+  const dayLabel = q.id === "bitcoin" ? "24 hours" : q.id === "giftnifty" ? "Since its last close" : "On the day";
   return `<li class="mk">
 <div class="mk-top"><h4 class="mk-name">${esc(q.name)}${q.per ? ` <span class="mk-per">${esc(q.per)}</span>` : ""}</h4><span class="mk-when">${esc(when)}</span></div>
 <p class="mk-value">${esc(q.unit)}${fmt(q.value, q.decimals)}</p>
 <dl class="mk-moves">
-${move(q.id === "bitcoin" ? "24 hours" : "On the day", q.change, q.changePct, q.decimals)}
+${move(dayLabel, q.change, q.changePct, q.decimals)}
 ${start ? move(`Since ${dayMonth(start.date)}`, sinceChange, (sinceChange / start.value) * 100, q.decimals) : ""}
 </dl>
 ${chart(q)}
@@ -183,7 +185,7 @@ export function marketsPanel(p: MarketsPanel): string {
   if (p.quotes.length === 0) return "";
   return `<div class="panel panel--markets">
 <ul class="mk-grid">${p.quotes.map(quoteTile).join("\n")}</ul>
-<p class="panel-note">“On the day” compares the latest close with the one before; bitcoin compares the latest price with 24 hours earlier. The chart and the “since” figure cover the period shown under each chart. Green is up, red is down.</p>
+<p class="panel-note">“On the day” compares the latest close with the one before; bitcoin compares the latest price with 24 hours earlier.${p.quotes.some((q) => q.id === "giftnifty") ? " GIFT Nifty is a Nifty 50 futures contract traded in GIFT City, Gujarat, until 2:45 am, so it hints at how the Nifty may open; futures usually trade a little above the index." : ""} The chart and the “since” figure cover the period shown under each chart. Green is up, red is down.</p>
 </div>`;
 }
 

@@ -1,10 +1,13 @@
 // Markets panel: end-of-day values with a 30-day chart, from sources that publish them openly.
-//   Nifty 50, Nifty Bank: NSE's daily index closing file (nsearchives.nseindia.com).
+//   Sensex, Nifty 50, S&P 500, Nasdaq: Google Finance quote pages (robots.txt allows them, and
+//     Google's terms allow automated access that robots.txt permits). With window=1M each page
+//     embeds the latest value and about a month of daily closes (without it, since early December
+//     2026, only the day's intraday prices). NSE's archive files stopped answering us on 1 Dec.
+//   GIFT Nifty: the Nifty 50 futures contract traded at NSE IX in GIFT City until 2:45 am IST,
+//     read from Kotak Securities' public GIFT Nifty page (5paisa's as a fallback); both robots.txt
+//     files allow it. Its chart is built from the value we read each morning.
 //   US dollar in rupees: European Central Bank reference rates, via api.frankfurter.dev.
 //   Gold (24 carat, ₹ per 10 g) and silver (₹ per kg): India Bullion and Jewellers Association.
-//   Sensex, S&P 500, Nasdaq: Google Finance quote pages (robots.txt allows them, and Google's
-//     terms allow automated access that robots.txt permits). Each page embeds the latest value
-//     and about a month of daily closes.
 //   Bitcoin: Coinbase Exchange public market data.
 // Yahoo Finance, BSE, Cboe, Stooq, CNBC and MarketWatch refuse automated access, so they are not used.
 import fs from "node:fs";
@@ -39,73 +42,31 @@ const monthBefore = (iso: string) => new Date(Date.parse(iso) - 30 * 86400e3).to
 const pad = (n: number) => String(n).padStart(2, "0");
 const ymd = (d: Date) => `${d.getUTCFullYear()}-${pad(d.getUTCMonth() + 1)}-${pad(d.getUTCDate())}`;
 
-// ───────────── NSE ─────────────
+// ───────────── Stored history ─────────────
+// Every close we read is kept in data/markets/history.json (committed with each edition), so a
+// source that sends a short or gappy series, or fails for a day, still has its month of closes.
 
-/** Parse NSE's ind_close_all CSV into { index name → closing value }. */
-export function parseNseClose(csv: string): Map<string, number> {
-  const out = new Map<string, number>();
-  const lines = csv.trim().split(/\r?\n/);
-  const head = lines[0]?.split(",").map((s) => s.trim().toLowerCase()) ?? [];
-  const ci = head.findIndex((h) => h.startsWith("closing index value"));
-  if (ci < 0) return out;
-  for (const line of lines.slice(1)) {
-    const cols = line.split(",");
-    const v = Number(cols[ci]);
-    if (cols[0] && Number.isFinite(v)) out.set(cols[0].trim(), v);
-  }
-  return out;
+type Stored = Record<string, Record<string, number>>;
+const KEEP_DAYS = 60;
+
+/** Fold freshly fetched closes into the stored ones (fresh values win) and drop the old ones. */
+export function mergeHistory(stored: Record<string, number>, fresh: MarketPoint[], today: string): Record<string, number> {
+  const cutoff = new Date(Date.parse(today) - KEEP_DAYS * 86400e3).toISOString().slice(0, 10);
+  const out: Record<string, number> = {};
+  for (const [d, v] of Object.entries(stored)) if (d >= cutoff) out[d] = v;
+  for (const p of fresh) if (p.date >= cutoff && Number.isFinite(p.value) && p.value > 0) out[p.date] = p.value;
+  return Object.fromEntries(Object.entries(out).sort(([a], [b]) => a.localeCompare(b)));
 }
 
-interface NseCache {
-  days: Record<string, Record<string, number>>;
-  /** Weekdays with no file (holidays), so they aren't asked for again. */
-  closed: string[];
+const asPoints = (days: Record<string, number> | undefined): MarketPoint[] =>
+  Object.entries(days ?? {}).map(([date, value]) => ({ date, value }));
+
+/** A quote more than five days old (a long weekend plus a holiday) is stale: leave it off. */
+export function isStale(asOf: string, today: string): boolean {
+  return Date.parse(today) - Date.parse(asOf) > 5 * 86400e3;
 }
 
-const NSE_INDICES = ["Nifty 50"];
-
-async function nse(dataDir: string): Promise<MarketQuote[]> {
-  const file = path.join(dataDir, "nse.json");
-  const cache: NseCache = readJson<NseCache>(file) ?? { days: {}, closed: [] };
-  const today = new Date(Date.now() + 5.5 * 3600e3);
-  const wanted: string[] = [];
-  for (let i = 0; i < 45; i++) {
-    const d = new Date(today.getTime() - i * 86400e3);
-    const dow = d.getUTCDay();
-    const key = ymd(d);
-    if (dow === 0 || dow === 6 || cache.days[key] || cache.closed.includes(key)) continue;
-    wanted.push(key);
-  }
-  await mapLimit(wanted, 2, async (key) => {
-    const [y, m, d] = key.split("-");
-    const r = await fetchText(`https://nsearchives.nseindia.com/content/indices/ind_close_all_${d}${m}${y}.csv`, {
-      accept: "text/csv,*/*;q=0.5",
-      timeoutMs: 20_000,
-    });
-    if (r.ok && r.contentType.includes("csv")) {
-      const all = parseNseClose(r.text);
-      const keep: Record<string, number> = {};
-      for (const n of NSE_INDICES) if (all.has(n)) keep[n] = all.get(n)!;
-      if (Object.keys(keep).length) cache.days[key] = keep;
-    } else if (r.status === 404 && Date.parse(key) < today.getTime() - 3 * 86400e3) {
-      cache.closed.push(key); // an old weekday with no file: a market holiday
-    }
-  });
-  // Keep the cache small: 60 days.
-  const cutoff = ymd(new Date(today.getTime() - 60 * 86400e3));
-  for (const k of Object.keys(cache.days)) if (k < cutoff) delete cache.days[k];
-  cache.closed = cache.closed.filter((k) => k >= cutoff).sort();
-  fs.mkdirSync(dataDir, { recursive: true });
-  writeJson(file, cache);
-
-  const series = (name: string) =>
-    Object.entries(cache.days)
-      .filter(([, v]) => typeof v[name] === "number")
-      .map(([date, v]) => ({ date, value: v[name] }));
-  return [quoteFrom({ id: "nifty50", name: "Nifty 50", unit: "", decimals: 2, source: "NSE" }, series("Nifty 50"))].filter(
-    (q): q is MarketQuote => !!q,
-  );
-}
+const todayIst = () => new Date(Date.now() + 5.5 * 3600e3).toISOString().slice(0, 10);
 
 // ───────────── Google Finance ─────────────
 
@@ -143,27 +104,87 @@ export function parseGoogleFinance(html: string, sym: string, exch: string): Mar
 
 const GOOGLE: { id: string; name: string; sym: string; exch: string }[] = [
   { id: "sensex", name: "Sensex", sym: "SENSEX", exch: "INDEXBOM" },
+  { id: "nifty50", name: "Nifty 50", sym: "NIFTY_50", exch: "INDEXNSE" },
   { id: "sp500", name: "S&P 500", sym: ".INX", exch: "INDEXSP" },
   { id: "nasdaq", name: "Nasdaq", sym: ".IXIC", exch: "INDEXNASDAQ" },
 ];
 
-async function googleFinance(): Promise<MarketQuote[]> {
+async function googleFinance(stored: Stored, today: string): Promise<MarketQuote[]> {
   const out = await mapLimit(GOOGLE, 2, async (g) => {
-    const r = await fetchText(`https://www.google.com/finance/quote/${g.sym}:${g.exch}?hl=en`, { timeoutMs: 30_000, maxBytes: 4_000_000 });
-    if (!r.ok) {
-      log(`markets: google finance ${g.id} ${r.status}`);
-      return undefined;
-    }
-    return quoteFrom({ id: g.id, name: g.name, unit: "", decimals: 2, source: "Google Finance" }, parseGoogleFinance(r.text, g.sym, g.exch));
+    const r = await fetchText(`https://www.google.com/finance/quote/${g.sym}:${g.exch}?hl=en&window=1M`, { timeoutMs: 30_000, maxBytes: 4_000_000 });
+    const fresh = r.ok ? parseGoogleFinance(r.text, g.sym, g.exch) : [];
+    if (!r.ok) log(`markets: google finance ${g.id} ${r.status}`);
+    else if (fresh.length < 5) log(`markets: google finance ${g.id} sent ${fresh.length} closes (the page may have changed)`);
+    stored[g.id] = mergeHistory(stored[g.id] ?? {}, fresh, today);
+    return quoteFrom({ id: g.id, name: g.name, unit: "", decimals: 2, source: "Google Finance" }, asPoints(stored[g.id]));
   });
   return out.filter((q): q is MarketQuote => !!q);
+}
+
+// ───────────── GIFT Nifty ─────────────
+
+const MONTHS: Record<string, string> = { jan: "01", feb: "02", mar: "03", apr: "04", may: "05", jun: "06", jul: "07", aug: "08", sep: "09", oct: "10", nov: "11", dec: "12" };
+
+/**
+ * The latest GIFT Nifty price and its previous close from a broker's page, which says it in a
+ * sentence: "As on 07 Dec 2026, the GIFT Nifty is trading at 25994.5, up by 0.00% from the
+ * previous close of 25994" (Kotak) or "As on 08 Dec 2026 02:44 AM , Gift Nifty live price:
+ * 26,051.50 , down by -0.03 % from the previous close of 26,060.00" (5paisa).
+ */
+export function parseGiftNifty(html: string): { date: string; value: number; prevClose: number } | undefined {
+  const text = html.replace(/<!--[\s\S]*?-->/g, "").replace(/<[^>]+>/g, " ").replace(/&nbsp;/g, " ").replace(/\s+/g, " ");
+  const num = "(\\d[\\d,]*(?:\\.\\d+)?)";
+  const m = text.match(
+    new RegExp(`As on (\\d{1,2}) (\\w{3})\\w* (\\d{4})[^,]{0,12},? (?:the )?GIFT Nifty (?:is trading at|live price:) ${num} ?, (?:up|down) by -?[\\d.]+ ?% from the previous close of ${num}`, "i"),
+  );
+  if (!m) return undefined;
+  const month = MONTHS[m[2].toLowerCase()];
+  const value = Number(m[4].replace(/,/g, ""));
+  const prevClose = Number(m[5].replace(/,/g, ""));
+  if (!month || !(value > 0) || !(prevClose > 0)) return undefined;
+  return { date: `${m[3]}-${month}-${m[1].padStart(2, "0")}`, value, prevClose };
+}
+
+const GIFT_PAGES = [
+  { url: "https://www.kotaksecurities.com/indices/global-indices/gift-nifty", source: "NSE IX via Kotak Securities" },
+  { url: "https://www.5paisa.com/share-market-today/gift-nifty", source: "NSE IX via 5paisa" },
+];
+
+async function giftNifty(stored: Stored, today: string): Promise<MarketQuote | undefined> {
+  for (const page of GIFT_PAGES) {
+    const r = await fetchText(page.url, { timeoutMs: 30_000, maxBytes: 3_000_000 });
+    const g = r.ok ? parseGiftNifty(r.text) : undefined;
+    if (!g) {
+      log(`markets: gift nifty ${new URL(page.url).host} ${r.ok ? "no price in the page" : r.status}`);
+      continue;
+    }
+    stored.giftnifty = mergeHistory(stored.giftnifty ?? {}, [{ date: g.date, value: g.value }], today);
+    const history = asPoints(stored.giftnifty).filter((p) => p.date >= monthBefore(g.date)).slice(-CHART_POINTS);
+    const change = g.value - g.prevClose;
+    return {
+      id: "giftnifty",
+      name: "GIFT Nifty",
+      unit: "",
+      decimals: 2,
+      source: page.source,
+      value: g.value,
+      change,
+      changePct: (change / g.prevClose) * 100,
+      asOf: g.date,
+      history: history.length ? history : [{ date: g.date, value: g.value }],
+    };
+  }
+  return undefined;
 }
 
 // ───────────── ECB (Frankfurter) ─────────────
 
 async function usdInr(): Promise<MarketQuote | undefined> {
   const start = ymd(new Date(Date.now() - 50 * 86400e3));
-  const r = await fetchText(`https://api.frankfurter.dev/v1/${start}..?base=USD&symbols=INR`, { accept: "application/json", timeoutMs: 20_000 });
+  // The API sometimes takes 15 seconds or more to answer: wait longer, and ask twice.
+  const url = `https://api.frankfurter.dev/v1/${start}..?base=USD&symbols=INR`;
+  let r = await fetchText(url, { accept: "application/json", timeoutMs: 45_000 });
+  if (!r.ok) r = await fetchText(url, { accept: "application/json", timeoutMs: 45_000 });
   if (!r.ok) throw new Error(`frankfurter ${r.status}`);
   const j = JSON.parse(r.text) as { rates: Record<string, { INR?: number }> };
   const hist = Object.entries(j.rates)
@@ -248,16 +269,30 @@ export async function marketsPanel(dataDir: string): Promise<MarketsPanel | unde
       return undefined;
     }
   };
-  const [gf, n, fx, metals, btc] = await Promise.all([
-    safe("google finance", googleFinance()),
-    safe("nse", nse(dataDir)),
+  const file = path.join(dataDir, "history.json");
+  const stored: Stored = readJson<Stored>(file) ?? {};
+  const today = todayIst();
+  const [gf, gift, fx, metals, btc] = await Promise.all([
+    safe("google finance", googleFinance(stored, today)),
+    safe("gift nifty", giftNifty(stored, today)),
     safe("usdinr", usdInr()),
     safe("ibja", ibja()),
     safe("bitcoin", bitcoin()),
   ]);
-  const byId = new Map([...(gf ?? []), ...(n ?? []), fx, ...(metals ?? []), btc].filter((q): q is MarketQuote => !!q).map((q) => [q.id, q]));
-  // Board order: India, then the US, then money and metals, then crypto.
-  const quotes = ["sensex", "nifty50", "sp500", "nasdaq", "usdinr", "gold", "silver", "bitcoin"].flatMap((id) => (byId.has(id) ? [byId.get(id)!] : []));
+  fs.mkdirSync(dataDir, { recursive: true });
+  writeJson(file, stored);
+  const byId = new Map([...(gf ?? []), gift, fx, ...(metals ?? []), btc].filter((q): q is MarketQuote => !!q).map((q) => [q.id, q]));
+  // Board order: India (GIFT Nifty hints at how the Nifty opens), then the US, then money and
+  // metals, then crypto. A quote that stopped updating is left off rather than shown as today's.
+  const quotes = ["sensex", "nifty50", "giftnifty", "sp500", "nasdaq", "usdinr", "gold", "silver", "bitcoin"].flatMap((id) => {
+    const q = byId.get(id);
+    if (!q) return [];
+    if (isStale(q.asOf, today)) {
+      log(`markets: ${id} left off, last value is from ${q.asOf}`);
+      return [];
+    }
+    return [q];
+  });
   if (quotes.length === 0) return undefined;
   return { fetchedAt: new Date().toISOString(), quotes };
 }
