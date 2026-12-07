@@ -2,6 +2,7 @@
 // a title, a lede and short titled parts of prose.
 
 import { OUTLETS, type OutletInfo, type Tier } from "../../config/sources.ts";
+import { LANGUAGE_NAMES } from "../../config/languages.ts";
 import type { Edition, Story } from "../types.ts";
 import type { SiteCtx } from "./layout.ts";
 import { page, slimMasthead } from "./layout.ts";
@@ -162,7 +163,7 @@ export function renderSources(ctx: SiteCtx): string {
     const [title, note] = TIER_TEXT[tier];
     return `<section class="std-part src-group"><h2 class="sub-title">${esc(title)}</h2><p>${esc(note)}</p>
 <table class="src-table"><thead><tr><th scope="col">Outlet</th><th scope="col">Owner</th><th scope="col">Leaning</th></tr></thead><tbody>${rows
-      .map(([name, o]) => `<tr><td>${esc(name)}</td><td>${esc(o.owner)}</td><td>${o.leaning ? LEAN_TEXT[o.leaning] ?? "" : ""}</td></tr>`)
+      .map(([name, o]) => `<tr><td>${esc(name)}${o.lang && LANGUAGE_NAMES[o.lang] ? ` <span class="src-lang">(${esc(LANGUAGE_NAMES[o.lang])})</span>` : ""}</td><td>${esc(o.owner)}</td><td>${o.leaning ? LEAN_TEXT[o.leaning] ?? "" : ""}</td></tr>`)
       .join("")}</tbody></table></section>`;
   }).join("\n");
   return infoPage(ctx, {
@@ -178,6 +179,12 @@ export function renderSources(ctx: SiteCtx): string {
           "Our reader identifies itself as MeasuredEditionReader, with a link to this page. Once a day, at about 3:30 am India time, it reads outlets’ public RSS feeds and news sitemaps, then the free pages they list. It never gets round a paywall or a login, never pretends to be a browser or a person, and stops at a site that refuses it.",
           "From 3 December 2026 it follows the robots.txt rules a site sets for all crawlers or for MeasuredEditionReader. A site that doesn’t want to be read can add <code>User-agent: MeasuredEditionReader</code> followed by <code>Disallow: /</code>.",
           "It uses what a story needs: the headline, the link and the passages to write from and check against. Pages aren’t stored once the edition is made, and every story credits and links the outlets it draws on.",
+        ],
+      },
+      {
+        heading: "Outlets in other languages",
+        paras: [
+          "Some of the best reporting on India’s states and districts is in Hindi, Marathi, Bengali, Tamil, Telugu, Kannada, Malayalam and the country’s other languages, and a German or French paper is often the best source on its own country. We read these outlets in the original. Their headlines are translated into English with AI so our editor can weigh them beside everyone else’s, and our writer works from the original text. On a story’s page, a source in another language is marked with its language, its headline is our translation, and the link opens the original.",
         ],
       },
       {

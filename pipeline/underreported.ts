@@ -85,7 +85,7 @@ const TRIAGE_SCHEMA = {
   },
 };
 
-const TRIAGE_SYSTEM = `You are the investigations editor of Measured Edition, a calm, non-partisan news site read in India's big cities. Every day you may run one under-reported story: something that matters to readers in India which the mainstream outlets have not reported. Code has already checked that none of the big papers or the wire carried these candidates.
+const TRIAGE_SYSTEM = `You are the investigations editor of Measured Edition, a calm, non-partisan news site read in India's big cities. Every day you may run one under-reported story: something that matters to readers in India which the mainstream outlets have not reported. Code has compared these candidates' headlines with the big papers' and the wire's and found no match, but a word match misses coverage worded differently, and several big papers can't be read from our servers at all (The Indian Express, Business Standard). So judge it yourself as well: reject any candidate a national paper would certainly have run, such as a Supreme Court or High Court ruling in a well-known case, a big company's deal or results, a minister's or a chief minister's announcement, a major crime, disaster or election result. Under-reported means the mainstream press has given it little or no attention, not that it is missing from our feeds.
 
 Choose at most one. A good pick:
 - rests on a record that can be checked: an RTI reply, official data, a court filing or order, an audit, a government notification, a dataset, documents the outlet obtained, or a careful field report with named people;

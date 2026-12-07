@@ -15,6 +15,8 @@ import { ABOUT_ANTHROPIC, DISCLOSURE, findAiTells, findClaimProblems, findCopyPr
 import { contextBlock, matchPast, pastStories, wikiLead } from "./context.ts";
 import { fixSlate, pastSourceUrls, strayItems } from "./repeats.ts";
 import { type UnderReported, underReported } from "./underreported.ts";
+import { applyTranslations, isForeign, translateTitles } from "./translate.ts";
+import { type FrontPlan, planFront } from "./frontpage.ts";
 import { type ImageCandidate, type StoryImage, chooseOutletImage, wikimediaImage } from "./images.ts";
 import { type VideoItem, gatherVideos } from "./videos.ts";
 import { gatherPanels } from "./panels/index.ts";
@@ -132,21 +134,32 @@ async function main() {
   log(`edition ${editionId} (${editionLabel}) batch=${useBatch} deploy=${deploy}`);
 
   // 1. Gather
-  let gathered = cached<{ items: FeedItem[]; library?: FeedItem[]; stats: { feedsTried: number; feedsOk: number; itemsSeen: number; gatheredAt?: string; windowHours?: number; failed?: { id: string; status: number; note: string }[] } }>("items.json");
+  let gathered = cached<{ items: FeedItem[]; library?: FeedItem[]; stats: { feedsTried: number; feedsOk: number; itemsSeen: number; gatheredAt?: string; windowHours?: number; translated?: number; failed?: { id: string; status: number; note: string }[] } }>("items.json");
   if (!gathered) {
     const gatheredAt = new Date().toISOString();
     const hours = windowHours(lastGather());
     log(`reading feeds back ${hours} hours (to the last edition's gather)`);
     const { items, stats } = await gatherAll(SOURCES, hours);
+    // Outlets in other languages: the headlines each would show the editor (its budget, below),
+    // put into English first. The original headline is kept; the writer reads the article itself.
+    const foreign = budgetItems(items.filter((it) => isForeign(it) && !SEARCH_ONLY.has(it.sourceId)));
+    const english = await translateTitles(foreign, meter, {
+      batch: useBatch,
+      deadline: new Date(Date.now() + 15 * 60e3),
+      stateFile: path.join(WORK, "batch-translate.json"),
+    });
+    const translated = applyTranslations(foreign, english);
     // Each owner gets a budget per section, sampled across the whole window (pipeline/budget.ts).
-    const readable = linkRepublished(items.filter((it) => isMostlyLatin(it.title) && it.title.split(/\s+/).length >= 4));
+    const readable = linkRepublished(
+      [...items.filter((it) => !isForeign(it) && isMostlyLatin(it.title)), ...translated].filter((it) => it.title.split(/\s+/).length >= 4),
+    );
     log(`${readable.filter((i) => i.alt).length} headline-only items have a full republished copy we may read`);
     // Everything readable stays in a library for finding other reports of picked stories.
     const library = readable.filter((it) => it.pages !== false || it.alt || it.body);
     gathered = {
       items: budgetItems(readable.filter((it) => !SEARCH_ONLY.has(it.sourceId))),
       library,
-      stats: { ...stats, gatheredAt, windowHours: hours },
+      stats: { ...stats, gatheredAt, windowHours: hours, translated: translated.length },
     };
     writeJson(path.join(WORK, "items.json"), gathered);
   }
@@ -523,7 +536,7 @@ async function main() {
           .map((id) => items.get(id))
           .filter((x): x is FeedItem => !!x)
           .filter((x, i, all) => all.findIndex((y) => canonicalOutlet(y.outlet) === canonicalOutlet(x.outlet)) === i)
-          .map((x) => ({ outlet: canonicalOutlet(x.outlet), title: x.title, url: x.link, leaning: leaningFor(x.outlet) ?? x.leaning })),
+          .map((x) => ({ outlet: canonicalOutlet(x.outlet), title: x.title, url: x.link, leaning: leaningFor(x.outlet) ?? x.leaning, ...(x.lang ? { lang: x.lang } : {}) })),
         tags: w.tags,
         readingMinutes: Math.max(1, Math.round(words / 220)),
         special: undefined as { kind: "under-reported"; label: string; basedOn: string[] } | undefined,
@@ -566,7 +579,28 @@ async function main() {
     });
   }
 
-  const lead = stories.filter((s) => s.lead).sort((a, b) => a.rank - b.rank).map((s) => s.id);
+  // 8b. The front page, decided with the finished stories in hand: the four leads and "In brief".
+  const slateLead = stories.filter((s) => s.lead).sort((a, b) => a.rank - b.rank).map((s) => s.id);
+  let front = cached<FrontPlan>("front.json");
+  if (!front) {
+    front = await planFront(
+      stories.map((s) => ({
+        id: s.id,
+        section: s.section,
+        headline: s.headline,
+        summary: s.summary,
+        text: [s.headline, s.dek, s.summary, ...s.body, ...s.keyFacts, s.background ?? "", s.whatNext ?? ""].join("\n"),
+        outlets: s.sources.length,
+        special: !!s.special,
+      })),
+      slateLead,
+      editionLabel,
+      meter,
+    );
+    writeJson(path.join(WORK, "front.json"), front);
+  }
+  const lead = front.lead.length ? front.lead : slateLead;
+  for (const s of stories) s.lead = lead.includes(s.id);
   const sections = SECTION_IDS.map((sid) => ({
     id: sid,
     name: SECTION_NAMES[sid],
@@ -579,6 +613,7 @@ async function main() {
     slot: slot === "am" ? "morning" : "evening",
     publishedAt: new Date().toISOString(),
     lead,
+    brief: front.brief,
     sections,
     stories: stories.map(({ key: _k, lead: _l, ...rest }) => rest),
     panels,
@@ -592,6 +627,8 @@ async function main() {
       feedsTried: gathered.stats.feedsTried,
       feedsFailed: (gathered.stats.failed ?? []).map((f) => `${f.id} (${[f.status || "", f.note].filter(Boolean).join(" ")})`),
       windowHours: gathered.stats.windowHours,
+      translated: gathered.stats.translated ?? 0,
+      languageCredits: stories.reduce((n, s) => n + s.sources.filter((x) => x.lang).length, 0),
       readingGrade: Math.round((stories.reduce((n, s) => n + s.readingGrade, 0) / Math.max(1, stories.length)) * 10) / 10,
       coverageAdded: Object.fromEntries(picks.filter((p) => coverage.added[p.key]?.length).map((p) => [p.workingHeadline.slice(0, 80), coverage.added[p.key].map((id) => items.get(id)?.outlet ?? id)])),
     },

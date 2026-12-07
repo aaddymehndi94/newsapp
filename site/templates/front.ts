@@ -122,6 +122,35 @@ ${cardMeta(s, sectionNameOf(ed, s))}
 </article>`;
 }
 
+/**
+ * "In brief": the editor's one-line versions of the other stories a skimming reader should not
+ * miss. Each line links to its story, which still appears in its own section further down.
+ */
+function briefBlock(ed: Edition, shownAbove: Set<string>): string {
+  const map = byId(ed);
+  const lines = (ed.brief ?? []).flatMap((b) => {
+    const s = map.get(b.id);
+    return s && !shownAbove.has(s.id) && !isCity(s.section) && b.line.trim() ? [{ s, line: b.line.trim() }] : [];
+  });
+  if (lines.length < 3) return "";
+  const items = lines
+    .map(
+      ({ s, line }) => `<article class="card brief-item" data-story="${esc(`${ed.id}/${s.id}`)}">
+<p class="brief-line"><a class="stretch" href="${storyPath(ed.id, s.id)}">${esc(line)}</a></p>
+${pic(s, ed, "mini")}
+<p class="meta"><span class="meta-section">${esc(sectionNameOf(ed, s))}</span></p>
+</article>`,
+    )
+    .join("\n");
+  return `<section class="section brief" id="in-brief" aria-labelledby="h-brief">
+<header class="section-head">
+<h2 class="section-title" id="h-brief">In brief</h2>
+<p class="section-count">More of this morning’s news, a line each</p>
+</header>
+<div class="brief-list">${items}</div>
+</section>`;
+}
+
 function featureStory(ed: Edition, s: Story): string {
   return `<article class="card feature" ${storyAttrs(ed, s)}>
 ${pic(s, ed, "feature")}
@@ -276,6 +305,7 @@ export function renderFront(ed: Edition, ctx: SiteCtx, opts: { root?: boolean } 
 ${top ? leadStory(ed, top) : ""}
 ${subs.length ? `<div class="rows subs">${subs.map((s) => rowStory(ed, s, { withSection: true, eager: true })).join("\n")}</div>` : ""}
 </section>
+${briefBlock(ed, new Set([...lead.map((s) => s.id), ...sections.filter((x) => x.id === "under-reported").flatMap((x) => x.stories.map((s) => s.id))]))}
 ${sections.map((s) => sectionBlock(ed, s)).join("\n")}
 ${colophon(ed, ctx)}
 </div>`;

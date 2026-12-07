@@ -38,6 +38,7 @@ const SourceSchema = z.looseObject({
   title: z.string().default(""),
   url: z.string().default(""),
   leaning: z.enum(["left", "centre-left", "centre", "centre-right", "right"]).optional().catch(undefined),
+  lang: z.string().regex(/^[a-z]{2,3}$/).optional().catch(undefined),
 });
 
 const PerspectiveSchema = z.looseObject({
@@ -187,6 +188,7 @@ export const EditionSchema = z.looseObject({
   slot: z.enum(["morning", "evening"]),
   publishedAt: z.string().refine((v) => !Number.isNaN(Date.parse(v)), "publishedAt must be ISO 8601"),
   lead: z.array(z.string()).default([]),
+  brief: z.array(z.looseObject({ id: z.string().min(1), line: z.string().min(1) })).optional().catch(undefined),
   sections: z
     .array(z.looseObject({ id: z.string().min(1), name: z.string().min(1), storyIds: z.array(z.string()).default([]) }))
     .default([]),

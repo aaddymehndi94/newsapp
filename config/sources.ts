@@ -37,6 +37,8 @@ export interface OutletInfo {
   owner: string;
   tier: Tier;
   leaning: Leaning;
+  /** The language it publishes in, when not English (ISO 639-1). */
+  lang?: string;
 }
 
 export interface Source {
@@ -66,6 +68,9 @@ export interface Source {
   /** Read only to find other reports of a story the editor picked (pipeline/coverage.ts); never
    *  shown to the editor. */
   searchOnly?: boolean;
+  /** The outlet's language when it isn't English (ISO 639-1). Its headlines are translated before
+   *  the editor sees them, and the writer reads the article in the original. */
+  lang?: string;
 }
 
 // No Google News feeds: news.google.com/robots.txt bars /rss/ for every reader (found

@@ -27,6 +27,10 @@ export interface FeedItem {
   image?: string;
   /** The article's full text when the source gives it (the Guardian's API): no page read needed. */
   body?: string;
+  /** Language of the outlet when it isn't English (ISO 639-1: "hi", "ta", "de"…). The title is
+   *  then our English translation (pipeline/translate.ts) and originalTitle the outlet's own. */
+  lang?: string;
+  originalTitle?: string;
 }
 
 const parser = new XMLParser({
@@ -106,6 +110,7 @@ function itemFor(source: Source, f: { title: string; link: string; summary: stri
     kind: source.kind === "sitemap" ? "sitemap" : "rss",
     tier: info?.tier ?? "core",
     owner: info?.owner ?? source.outlet,
+    ...(source.lang && source.lang !== "en" ? { lang: source.lang } : {}),
     ...f,
   };
 }

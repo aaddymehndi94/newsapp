@@ -410,9 +410,34 @@ main:focus { outline: none; }
   padding-top: 12px; margin-bottom: 14px;
   border-top: 2px solid var(--ink);
 }
-.section-title { font: 800 1.3125rem/1.2 var(--sans); letter-spacing: -0.01em; }
-.section-count { font-size: 0.8125rem; color: var(--ink-3); }
+.section-title { font: 800 1.3125rem/1.2 var(--sans); letter-spacing: -0.01em; white-space: nowrap; }
+.section-count { font-size: 0.8125rem; color: var(--ink-3); text-align: right; }
 .feature + .rows { margin-top: 18px; }
+
+/* In brief: the editor's one-line versions of other stories, each with a small picture. The
+   line is a sentence, not a headline: serif at a reading weight, one step under a row headline. */
+.brief-item {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 76px;
+  grid-template-areas: "line pic" "meta pic";
+  grid-template-rows: auto 1fr;
+  column-gap: 14px; align-items: start;
+  padding: 14px 0; border-top: 1px solid var(--rule);
+}
+.brief-list > .brief-item:first-child { border-top: 0; padding-top: 2px; }
+.brief-line { grid-area: line; font: 600 1rem/1.42 var(--serif); color: var(--ink); text-wrap: pretty; }
+@media (min-width: 600px) { .brief-line { font-size: 1.0625rem; } }
+.brief-item .pic--mini { grid-area: pic; }
+.brief-item .meta { grid-area: meta; margin-top: 6px; }
+
+/* A section with one story (often the under-reported piece): picture beside the text from
+   tablets up, so a lone story never outweighs the lead with a page-wide picture. */
+@media (min-width: 720px) {
+  .section-body.is-solo .feature {
+    display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: 0 32px; align-items: start;
+  }
+  .section-body.is-solo .feature .card-text { padding-top: 0; }
+}
 
 /* Cities: one section for seven cities. The reader's pick (<html data-city>, set by the head
    script before first paint) shows only that city; with no pick, or no JavaScript, all show. */
@@ -470,7 +495,9 @@ main:focus { outline: none; }
   .hl--lead { font-size: 2.5rem; }
   .section { margin-top: 48px; }
   .section-body { display: grid; grid-template-columns: minmax(0, 7fr) minmax(0, 5fr); gap: 0 40px; align-items: start; }
-  .section-body.is-solo { grid-template-columns: minmax(0, 7fr); }
+  .section-body.is-solo { grid-template-columns: minmax(0, 1fr); }
+  .brief-list { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 40px; }
+  .brief-list > .brief-item:nth-child(2) { border-top: 0; padding-top: 2px; }
   .feature + .rows { margin-top: 0; }
   .section-body > .rows > .row:first-child { border-top: 0; padding-top: 0; }
   .rows--more {
@@ -909,3 +936,6 @@ a.source-title:hover { text-decoration-color: currentColor; }
 .schart .p-0{--p:0}.schart .p-1{--p:0.01}.schart .p-2{--p:0.02}.schart .p-3{--p:0.03}.schart .p-4{--p:0.04}.schart .p-5{--p:0.05}.schart .p-6{--p:0.06}.schart .p-7{--p:0.07}.schart .p-8{--p:0.08}.schart .p-9{--p:0.09}.schart .p-10{--p:0.1}.schart .p-11{--p:0.11}.schart .p-12{--p:0.12}.schart .p-13{--p:0.13}.schart .p-14{--p:0.14}.schart .p-15{--p:0.15}.schart .p-16{--p:0.16}.schart .p-17{--p:0.17}.schart .p-18{--p:0.18}.schart .p-19{--p:0.19}.schart .p-20{--p:0.2}.schart .p-21{--p:0.21}.schart .p-22{--p:0.22}.schart .p-23{--p:0.23}.schart .p-24{--p:0.24}.schart .p-25{--p:0.25}.schart .p-26{--p:0.26}.schart .p-27{--p:0.27}.schart .p-28{--p:0.28}.schart .p-29{--p:0.29}.schart .p-30{--p:0.3}.schart .p-31{--p:0.31}.schart .p-32{--p:0.32}.schart .p-33{--p:0.33}.schart .p-34{--p:0.34}.schart .p-35{--p:0.35}.schart .p-36{--p:0.36}.schart .p-37{--p:0.37}.schart .p-38{--p:0.38}.schart .p-39{--p:0.39}.schart .p-40{--p:0.4}.schart .p-41{--p:0.41}.schart .p-42{--p:0.42}.schart .p-43{--p:0.43}.schart .p-44{--p:0.44}.schart .p-45{--p:0.45}.schart .p-46{--p:0.46}.schart .p-47{--p:0.47}.schart .p-48{--p:0.48}.schart .p-49{--p:0.49}.schart .p-50{--p:0.5}.schart .p-51{--p:0.51}.schart .p-52{--p:0.52}.schart .p-53{--p:0.53}.schart .p-54{--p:0.54}.schart .p-55{--p:0.55}.schart .p-56{--p:0.56}.schart .p-57{--p:0.57}.schart .p-58{--p:0.58}.schart .p-59{--p:0.59}.schart .p-60{--p:0.6}.schart .p-61{--p:0.61}.schart .p-62{--p:0.62}.schart .p-63{--p:0.63}.schart .p-64{--p:0.64}.schart .p-65{--p:0.65}.schart .p-66{--p:0.66}.schart .p-67{--p:0.67}.schart .p-68{--p:0.68}.schart .p-69{--p:0.69}.schart .p-70{--p:0.7}.schart .p-71{--p:0.71}.schart .p-72{--p:0.72}.schart .p-73{--p:0.73}.schart .p-74{--p:0.74}.schart .p-75{--p:0.75}.schart .p-76{--p:0.76}.schart .p-77{--p:0.77}.schart .p-78{--p:0.78}.schart .p-79{--p:0.79}.schart .p-80{--p:0.8}.schart .p-81{--p:0.81}.schart .p-82{--p:0.82}.schart .p-83{--p:0.83}.schart .p-84{--p:0.84}.schart .p-85{--p:0.85}.schart .p-86{--p:0.86}.schart .p-87{--p:0.87}.schart .p-88{--p:0.88}.schart .p-89{--p:0.89}.schart .p-90{--p:0.9}.schart .p-91{--p:0.91}.schart .p-92{--p:0.92}.schart .p-93{--p:0.93}.schart .p-94{--p:0.94}.schart .p-95{--p:0.95}.schart .p-96{--p:0.96}.schart .p-97{--p:0.97}.schart .p-98{--p:0.98}.schart .p-99{--p:0.99}.schart .p-100{--p:1}
 .schart .o-0{--o:0}.schart .o-1{--o:0.01}.schart .o-2{--o:0.02}.schart .o-3{--o:0.03}.schart .o-4{--o:0.04}.schart .o-5{--o:0.05}.schart .o-6{--o:0.06}.schart .o-7{--o:0.07}.schart .o-8{--o:0.08}.schart .o-9{--o:0.09}.schart .o-10{--o:0.1}.schart .o-11{--o:0.11}.schart .o-12{--o:0.12}.schart .o-13{--o:0.13}.schart .o-14{--o:0.14}.schart .o-15{--o:0.15}.schart .o-16{--o:0.16}.schart .o-17{--o:0.17}.schart .o-18{--o:0.18}.schart .o-19{--o:0.19}.schart .o-20{--o:0.2}.schart .o-21{--o:0.21}.schart .o-22{--o:0.22}.schart .o-23{--o:0.23}.schart .o-24{--o:0.24}.schart .o-25{--o:0.25}.schart .o-26{--o:0.26}.schart .o-27{--o:0.27}.schart .o-28{--o:0.28}.schart .o-29{--o:0.29}.schart .o-30{--o:0.3}.schart .o-31{--o:0.31}.schart .o-32{--o:0.32}.schart .o-33{--o:0.33}.schart .o-34{--o:0.34}.schart .o-35{--o:0.35}.schart .o-36{--o:0.36}.schart .o-37{--o:0.37}.schart .o-38{--o:0.38}.schart .o-39{--o:0.39}.schart .o-40{--o:0.4}.schart .o-41{--o:0.41}.schart .o-42{--o:0.42}.schart .o-43{--o:0.43}.schart .o-44{--o:0.44}.schart .o-45{--o:0.45}.schart .o-46{--o:0.46}.schart .o-47{--o:0.47}.schart .o-48{--o:0.48}.schart .o-49{--o:0.49}.schart .o-50{--o:0.5}.schart .o-51{--o:0.51}.schart .o-52{--o:0.52}.schart .o-53{--o:0.53}.schart .o-54{--o:0.54}.schart .o-55{--o:0.55}.schart .o-56{--o:0.56}.schart .o-57{--o:0.57}.schart .o-58{--o:0.58}.schart .o-59{--o:0.59}.schart .o-60{--o:0.6}.schart .o-61{--o:0.61}.schart .o-62{--o:0.62}.schart .o-63{--o:0.63}.schart .o-64{--o:0.64}.schart .o-65{--o:0.65}.schart .o-66{--o:0.66}.schart .o-67{--o:0.67}.schart .o-68{--o:0.68}.schart .o-69{--o:0.69}.schart .o-70{--o:0.7}.schart .o-71{--o:0.71}.schart .o-72{--o:0.72}.schart .o-73{--o:0.73}.schart .o-74{--o:0.74}.schart .o-75{--o:0.75}.schart .o-76{--o:0.76}.schart .o-77{--o:0.77}.schart .o-78{--o:0.78}.schart .o-79{--o:0.79}.schart .o-80{--o:0.8}.schart .o-81{--o:0.81}.schart .o-82{--o:0.82}.schart .o-83{--o:0.83}.schart .o-84{--o:0.84}.schart .o-85{--o:0.85}.schart .o-86{--o:0.86}.schart .o-87{--o:0.87}.schart .o-88{--o:0.88}.schart .o-89{--o:0.89}.schart .o-90{--o:0.9}.schart .o-91{--o:0.91}.schart .o-92{--o:0.92}.schart .o-93{--o:0.93}.schart .o-94{--o:0.94}.schart .o-95{--o:0.95}.schart .o-96{--o:0.96}.schart .o-97{--o:0.97}.schart .o-98{--o:0.98}.schart .o-99{--o:0.99}.schart .o-100{--o:1}
 .std-part code { font: 0.875em/1.4 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; overflow-wrap: anywhere; }
+
+/* An outlet in another language, on the article's source list. */
+.source-lang, .src-lang { font-weight: 400; color: var(--ink-3); }

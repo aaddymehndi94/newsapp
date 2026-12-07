@@ -53,9 +53,12 @@ export interface StoryVideo {
 
 export interface StorySource {
   outlet: string;
+  /** In English; for an outlet in another language, our translation of its headline. */
   title: string;
   url: string;
   leaning?: Leaning;
+  /** The outlet's language when it isn't English (ISO 639-1). */
+  lang?: string;
 }
 
 export interface Perspective {
@@ -121,9 +124,11 @@ export interface Edition {
   slot: "morning" | "evening";
   publishedAt: string;
   lead: string[];
+  /** "In brief": one plain line each for the stories a skimming reader should not miss (since 8 Dec 2026). */
+  brief?: { id: string; line: string }[];
   sections: EditionSection[];
   stories: Story[];
-  stats: { feedsScanned: number; itemsSeen: number; pagesRead: number; costUsd: number; feedsTried?: number; feedsFailed?: string[]; windowHours?: number; coverageAdded?: Record<string, string[]> };
+  stats: { feedsScanned: number; itemsSeen: number; pagesRead: number; costUsd: number; feedsTried?: number; feedsFailed?: string[]; windowHours?: number; coverageAdded?: Record<string, string[]>; translated?: number; languageCredits?: number };
   /** Data panels (weather, markets, tech lists, charts) shown inside their sections. */
   panels?: Panels;
   /** Fixtures only (not part of the pipeline contract): marks invented sample content. */

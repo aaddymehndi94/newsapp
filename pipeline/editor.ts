@@ -1,6 +1,7 @@
 import type { FeedItem } from "./feeds.ts";
 import { SOURCES, type Tier, canonicalOutlet, outletInfo } from "../config/sources.ts";
 import { groupEvents } from "./events.ts";
+import { LANGUAGE_NAMES } from "../config/languages.ts";
 import type { VideoItem } from "./videos.ts";
 import { EDITOR_MODEL, type CostMeter, type JsonRequest, type JsonResult, callJson, runBatch } from "./llm.ts";
 
@@ -169,6 +170,7 @@ Assigning sources (itemIds)
 - Give each story 2–6 item ids reporting that same event, from different outlets where possible. Put the most informative core, wire or primary item first. Items from the same owner (shown in the feed header) count as one outlet, and two items from one outlet are not corroboration.
 - No single outlet should carry the edition: over-reliance on one paper makes the news worse, however good the paper. When one outlet's item would lead many stories, look for the same event from other owners and give their items too; a story only one outlet reports needs a reason to be in (an exclusive, a court ruling, official data, a regional report nobody else has).
 - How widely a story is covered is a clue to its importance, not proof of it: a court ruling, an official document or a regional report carried by one or two careful outlets can matter more than a celebrity story every outlet repeats.
+- Outlets in Indian languages (Hindi, Marathi, Bengali, Tamil, Telugu, Kannada, Malayalam and others) and foreign-language outlets (German, French, Spanish, Chinese, Arabic…) are marked "in <language>"; their headlines have been translated for you and the writer reads them in the original. Treat them as full sources by their tier. The big Indian-language dailies report their states and districts far more closely than the English press: use them for city and state stories, to corroborate stories only one English outlet carries, and as stories in their own right when they have news nobody else has (mark those underCovered). A foreign outlet reporting on its own country (a German paper on German politics, a Chinese paper on Chinese policy) is often the best source for it.
 - For political or disputed stories, include outlets from different leanings (each feed shows its leaning code) so the writer sees how each side reports it. For every contested story, assign at least one left-of-centre (L/CL) and one right-of-centre (CR/R) item whenever a core or corroborate feed carries the event; check those feeds before settling on a one-sided set.
 - A single-source story is acceptable only for significant news from a core or primary outlet (e.g. a science paper, a court ruling reported by LiveLaw, a city report from that city's paper), never from a corroborate outlet.
 - Fact-checkers (Alt News, BOOM, Factly): at most two stories, and only when the false claim and who spread it are themselves news.
@@ -211,7 +213,8 @@ export function formatItems(items: FeedItem[], now = Date.now()): { text: string
       const info = outletInfo(f.outlet);
       const group = items.filter((x) => x.sourceId === f.sourceId);
       const text = !f.body && (f.pages === false || NO_PAGES.has(f.sourceId)) ? (group.every((x) => !x.summary) ? "; headlines only" : "; feed summaries only") + (group.some((x) => x.alt) ? ", except items marked + (full text available)" : "") : "";
-      legend.push(`${code} ${f.outlet} · ${f.sectionHint}; ${LEAN[f.leaning]}; ${f.tier ?? info?.tier ?? "core"}; owner ${f.owner ?? info?.owner ?? f.outlet}${text}`);
+      const lang = f.lang ? `; in ${LANGUAGE_NAMES[f.lang] ?? f.lang}, headlines translated` : "";
+      legend.push(`${code} ${f.outlet} · ${f.sectionHint}; ${LEAN[f.leaning]}; ${f.tier ?? info?.tier ?? "core"}; owner ${f.owner ?? info?.owner ?? f.outlet}${lang}${text}`);
     }
     return code;
   };

@@ -57,6 +57,7 @@ Facts
 - Never mention the sources as such: no "according to reports", "the full text was not available", "sources said", "the material provided", "reports suggest". If something is unclear, leave it out or say plainly what is not known ("Officials did not say how many…").
 - When sources disagree on a fact (a death toll, who said what), say so plainly and attribute each version to whoever gave it (police, the hospital, the ministry), never to "one report" and "another". For official statistics (GDP, inflation, budgets), use the figure the official release gives; if you cannot tell which figure is right, leave it out.
 - Quotes: use sparingly, word-for-word from the sources, with the speaker named. Never invent or tidy a quote.
+- Sources in other languages (marked language="Hindi", "Tamil", "German"…): read them in the original and write in English. Translate a quote faithfully and keep it close to the original's meaning and tone; when it matters, say the person spoke in that language ("she told reporters in Tamil"). Write names in their usual English spelling. Their facts count like any other source's; their figures are the same figures (write ₹12 lakh as ₹12 lakh, not a converted amount).
 - Numbers: keep the units the sources use (lakh, crore, ₹, $). Do not convert currencies, round, or compute new figures (no sums, differences or percentages of your own). Percentages take the % sign (7.9%). At most three figures in a sentence.
 - Times and dates: say "on Monday" / "on November 23", not "today" or "yesterday". Each source has its own published date, and its "yesterday", "last week" or "last month" counts from that date, not from the edition's. Name the date or month itself ("on November 30", "in October"); never write "last month", "this month", "last week" or "next week".
 - Firsts and records: write that something is the first, the only, a record, or the biggest since some year only when a source says so, and keep that source's exact qualifiers ("the first former Asian head of state", never just "the first head of state"). Never add such a claim from the CONTEXT or from your own knowledge.
@@ -261,8 +262,18 @@ export function findClaimProblems(text: string, sources: string[]): string[] {
 // ───────────── figures, weekdays and stock lines ─────────────
 
 /** Numbers as written ("1,465", "7.9", "92.31"), normalised: commas gone, trailing ".0" gone. */
+/** Where each script's digits start (Devanagari ०, Bengali ০, Tamil ௦…): sources in Marathi or
+ *  Bengali often print their own digits, and their figures must still count as given. */
+const DIGIT_ZEROS = [0x660, 0x6f0, 0x966, 0x9e6, 0xa66, 0xae6, 0xb66, 0xbe6, 0xc66, 0xce6, 0xd66, 0xe50, 0xed0, 0xff10];
+export const asciiDigits = (text: string) =>
+  text.replace(/\p{Nd}/gu, (d) => {
+    const cp = d.codePointAt(0)!;
+    const z = DIGIT_ZEROS.find((z) => cp >= z && cp < z + 10);
+    return z === undefined ? d : String(cp - z);
+  });
+
 export function figures(text: string): string[] {
-  return (text.match(/\d[\d,]*(?:\.\d+)?/g) ?? []).map((n) => n.replace(/,/g, "").replace(/\.0+$/, ""));
+  return (asciiDigits(text).match(/\d[\d,]*(?:\.\d+)?/g) ?? []).map((n) => n.replace(/,/g, "").replace(/\.0+$/, ""));
 }
 
 /**

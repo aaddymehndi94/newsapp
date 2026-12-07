@@ -417,3 +417,75 @@ test("under-reported candidates: independent outlets' reports no mainstream outl
   const ids = findCandidates(library, picks, new Map()).map((c) => c.item.id);
   assert.deepEqual(ids, ["w1"], "w2 is in The Hindu, w3 is opinion, w4 is world news, w5 is already in the edition");
 });
+
+test("translation: headlines go out in chunks with short ids and come back in place, originals kept", async () => {
+  const { translationRequests, applyTranslations } = await import("../pipeline/translate.ts");
+  const mk = (id: string, title: string, lang: string): FeedItem => ({ id, sourceId: "s", outlet: "Dainik X", leaning: "centre", region: "india", sectionHint: "india", kind: "rss", tier: "core", owner: "X", title, link: `https://x/${id}`, summary: "", lang });
+  const items = [mk("a1", "बेंगलुरु में भारी बारिश, 12 इलाकों में जलभराव", "hi"), mk("b2", "Bundestag beschließt Haushalt 2027", "de"), mk("c3", "சென்னையில் மழை", "ta")];
+  const { reqs, alias } = translationRequests(items, 2);
+  assert.equal(reqs.length, 2);
+  assert.match(reqs[0].user, /t0 \[Hindi\] बेंगलुरु/);
+  assert.match(reqs[0].user, /t1 \[German\] Bundestag/);
+  assert.match(reqs[1].user, /t2 \[Tamil\]/);
+  assert.equal(alias.get("t2"), "c3");
+  const out = applyTranslations(items, new Map([["a1", "Heavy rain in Bengaluru floods 12 areas"], ["b2", "Bundestag passes 2027 budget"]]));
+  assert.equal(out.length, 2); // the untranslated one is left out
+  assert.equal(out[0].title, "Heavy rain in Bengaluru floods 12 areas");
+  assert.equal(out[0].originalTitle, "बेंगलुरु में भारी बारिश, 12 इलाकों में जलभराव");
+  assert.equal(out[0].lang, "hi");
+});
+
+test("figures in Devanagari, Bengali or Tamil digits count as given", async () => {
+  const { figures, findNumberProblems } = await import("../pipeline/style.ts");
+  assert.deepEqual(figures("मृतकों की संख्या ४१ हुई, ५८१ गिरफ्तार"), ["41", "581"]);
+  assert.deepEqual(figures("১২,০০০ জন"), ["12000"]);
+  assert.deepEqual(findNumberProblems("Police arrested 581 people and the toll rose to 41.", ["मृतकों की संख्या ४१ हुई, ५८१ गिरफ्तार"]), []);
+});
+
+test("writer sees a foreign-language source's original headline, its translation and its language", async () => {
+  const { sourceDocs } = await import("../pipeline/writer.ts");
+  const it: FeedItem = { id: "h1", sourceId: "bhaskar", outlet: "Dainik Bhaskar", leaning: "centre", region: "india", sectionHint: "india", kind: "rss", tier: "core", owner: "DB Corp", title: "Rain floods 12 areas of Bhopal", originalTitle: "भोपाल के 12 इलाकों में जलभराव", link: "https://x/h1", summary: "", lang: "hi" };
+  const pick = { key: "k", section: "india", rank: 1, lead: false, workingHeadline: "x", angle: "x", itemIds: ["h1"], contested: false, videoId: "" } as const;
+  const doc = sourceDocs({ ...pick, itemIds: ["h1"] }, new Map([["h1", it]]), new Map([["h1", { ok: true, status: 200, text: "भोपाल में बारिश" }]]));
+  assert.match(doc, /language="Hindi"/);
+  assert.match(doc, /TITLE: भोपाल के 12 इलाकों में जलभराव \(in English: Rain floods 12 areas of Bhopal\)/);
+});
+
+test("a foreign-language report isn't called stray just because its page shares no English words", async () => {
+  const { strayItems } = await import("../pipeline/repeats.ts");
+  const base = { sourceId: "s", leaning: "centre", region: "india", sectionHint: "india", kind: "rss", tier: "core", summary: "" } as const;
+  const items = new Map<string, FeedItem>([
+    ["a", { ...base, id: "a", outlet: "The Hindu", owner: "H", title: "Odisha hooch toll rises to 41 as police arrest 581", link: "https://a" }],
+    ["b", { ...base, id: "b", outlet: "Sambad", owner: "S", title: "Odisha spurious liquor deaths climb to 41; 581 held in crackdown", link: "https://b", lang: "or" }],
+    ["c", { ...base, id: "c", outlet: "Dainik Y", owner: "Y", title: "Cricket board names new selection committee chairman today", link: "https://c", lang: "hi" }],
+  ]);
+  const pick = { key: "k", section: "india", rank: 1, lead: false, workingHeadline: "x", angle: "x", itemIds: ["a", "b", "c"], contested: false, videoId: "" } as const;
+  const story = { headline: "Odisha hooch toll rises to 41; 581 arrested", text: "The toll from spurious liquor in Odisha rose to 41 on Sunday and police have arrested 581 people in a statewide crackdown on hooch." };
+  assert.deepEqual(strayItems({ ...pick, itemIds: ["a", "b", "c"] }, items, story, () => "ଓଡ଼ିଶାରେ ମଦ"), ["c"]);
+});
+
+test("front page: leads never from a city, brief lines checked, slate leads fill the gaps", async () => {
+  const { cleanFront } = await import("../pipeline/frontpage.ts");
+  const st = (id: string, section: string, text = "Police said 41 people died in Balasore.") => ({ id, section, headline: id, summary: "", text, outlets: 3 });
+  const stories = [st("war", "world"), st("budget", "india"), st("blr", "bengaluru"), st("rbi", "business"), st("odisha", "india"), st("chess", "sports"), st("ur", "india")];
+  stories[6] = { ...stories[6], special: true } as never;
+  const plan = cleanFront(
+    {
+      lead: ["war", "blr", "ghost"],
+      brief: [
+        { id: "war", line: "Already a lead." },
+        { id: "odisha", line: "The hooch toll in Balasore rose to 41" },
+        { id: "rbi", line: "The RBI cut rates by 50 basis points to 5.25%." }, // figures not in the story
+        { id: "chess", line: "The match comes amid rising interest." }, // stock phrase
+        { id: "ur", line: "The under-reported piece has its own block." },
+        { id: "blr", line: "A city story." },
+      ],
+    },
+    stories,
+    ["budget", "rbi", "war", "odisha"],
+  );
+  assert.deepEqual(plan.lead, ["war", "budget", "rbi", "odisha"]);
+  assert.deepEqual(plan.brief, []); // odisha became a lead; the rest fail a rule
+  const plan2 = cleanFront({ lead: ["war", "budget", "rbi", "chess"], brief: [{ id: "odisha", line: "The hooch toll in Balasore rose to 41" }] }, stories, []);
+  assert.deepEqual(plan2.brief, [{ id: "odisha", line: "The hooch toll in Balasore rose to 41." }]);
+});

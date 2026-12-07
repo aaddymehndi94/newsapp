@@ -99,6 +99,9 @@ export function strayItems(p: SlatePick, items: Map<string, FeedItem>, story: { 
     if (keys.length < 4) return false;
     const share = keys.filter((k) => body.includes(` ${k}`)).length / keys.length;
     if (share >= 0.3) return false;
+    // A report in another language: its page can't share our English words, so its (translated)
+    // headline is the only signal; ask for a clearer miss before calling it stray.
+    if (items.get(id)?.lang) return share < 0.15;
     const text = pageText(id);
     return !text || !relevant(text, story.headline);
   });

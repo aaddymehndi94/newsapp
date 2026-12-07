@@ -1,6 +1,7 @@
 // Article page: picture, headline, key facts, body, context, framing, video, sources,
 // then more to read so the reader never has to go back to keep going.
 
+import { LANGUAGE_NAMES } from "../../config/languages.ts";
 import type { Edition, Story } from "../types.ts";
 import { renderChart } from "./chart.ts";
 import { rowStory } from "./front.ts";
@@ -171,14 +172,16 @@ function sources(s: Story): string {
     .map((src) => {
       const href = safeHttpUrl(src.url);
       const title = has(src.title) ? esc(src.title) : "Original report";
-      return `<li class="source"><div class="source-main"><span class="source-outlet">${esc(src.outlet)}</span>${
+      // An outlet in another language: its headline is our translation, and the link opens the original.
+      const lang = src.lang ? LANGUAGE_NAMES[src.lang] : undefined;
+      return `<li class="source"><div class="source-main"><span class="source-outlet">${esc(src.outlet)}${lang ? ` <span class="source-lang">in ${esc(lang)}</span>` : ""}</span>${
         href ? `<a class="source-title" href="${esc(href)}" ${EXTERNAL}>${title}</a>` : `<span class="source-title">${title}</span>`
       }</div>${leaningMark(src.leaning)}</li>`;
     })
     .join("");
   return `<section class="sources" aria-labelledby="src-h">
 <h2 class="sub-title" id="src-h">Sources</h2>
-<p class="sources-note">Reported from these outlets. The scale shows each outlet’s general leaning, from left to right.</p>
+<p class="sources-note">Reported from these outlets. The scale shows each outlet’s general leaning, from left to right.${s.sources.some((x) => x.lang) ? " Headlines from outlets in other languages are our English translations; the links open the originals." : ""}</p>
 <ul>${items}</ul>
 </section>`;
 }

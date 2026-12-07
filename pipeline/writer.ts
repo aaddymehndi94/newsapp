@@ -4,6 +4,7 @@ import type { SlatePick } from "./editor.ts";
 import { SECTION_NAMES } from "./editor.ts";
 import { WRITER_MODEL, type JsonRequest } from "./llm.ts";
 import { WRITER_STYLE } from "./style.ts";
+import { LANGUAGE_NAMES } from "../config/languages.ts";
 
 export interface WrittenStory {
   headline: string;
@@ -100,9 +101,10 @@ export function sourceDocs(pick: SlatePick, items: Map<string, FeedItem>, pages:
     if (text.length > room) text = text.slice(0, room).replace(/\s+\S*$/, "") + " …";
     budget -= text.length;
     const summary = it.summary || page?.description || "";
+    const lang = it.lang ? LANGUAGE_NAMES[it.lang] ?? it.lang : undefined;
     docs.push(
-      `<source n="${i + 1}" outlet="${it.outlet}" leaning="${it.leaning}" published="${it.published ?? "unknown"}">
-TITLE: ${it.title}
+      `<source n="${i + 1}" outlet="${it.outlet}" leaning="${it.leaning}"${lang ? ` language="${lang}"` : ""} published="${it.published ?? "unknown"}">
+TITLE: ${lang && it.originalTitle ? `${it.originalTitle} (in English: ${it.title})` : it.title}
 ${summary ? `SUMMARY: ${summary}\n` : ""}${text ? `TEXT:\n${text}` : "(headline and summary only)"}
 </source>`,
     );

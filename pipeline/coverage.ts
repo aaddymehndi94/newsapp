@@ -155,9 +155,12 @@ export async function findCoverage(
   for (const it of matchLibrary(headline, library, seenOutlets)) {
     if (out.length >= max || reads >= 6) break;
     if (seenOutlets.has(it.outlet)) continue;
+    // A report in another language can't share the headline's English words in its text; its
+    // translated headline must then match closely instead (half the key words, not 40%).
+    if (it.lang && sharedWords(it.title, headline) < Math.max(3, keyWords(headline).length * 0.5)) continue;
     reads++;
     const text = await read(it.alt ?? it.link);
-    if (!text || text.length < 800 || !relevant(text, headline)) continue;
+    if (!text || (text.length < 800 && !it.lang) || text.length < 400 || (!it.lang && !relevant(text, headline))) continue;
     seenOutlets.add(it.outlet);
     out.push({ text, item: { ...it, region: like.region, sectionHint: like.sectionHint } });
   }
