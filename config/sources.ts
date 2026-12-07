@@ -323,6 +323,81 @@ export const SOURCES: Source[] = [
   { id: "lib-dh", outlet: "Deccan Herald", url: "https://www.deccanherald.com/news_sitemap.xml", kind: "sitemap", searchOnly: true, region: "india", section: "india", leaning: "centre" },
   { id: "guardian-sport", outlet: "The Guardian", url: "https://content.guardianapis.com/search?section=sport", kind: "guardian", fallback: "https://www.theguardian.com/sport/rss", region: "world", section: "sports", leaning: "centre" },
 
+  // ───────────── Indian languages (since 8 Dec 2026) ─────────────
+  // The big Indian-language dailies report states, districts and the seven cities' own news far
+  // more closely than the English press. Headlines are translated before the editor sees them
+  // (pipeline/translate.ts); the writer reads the article in the original. Checked from a home
+  // connection on 7 Dec: feed and articles open to us under robots.txt, pictures, text in the page.
+  // Many papers have dropped RSS for news sitemaps dominated by district news, so most entries
+  // keep only national or one city's paths. Left out: the Times group's language papers (the group
+  // is already over-represented), Hindu Tamil Thisai (The Hindu already leads too often),
+  // Anandabazar Patrika, Deshabhimani and Patrika (they refuse our reader), Dinamalar (stale feed).
+  // Hindi
+  { id: "bhaskar-india", outlet: "Dainik Bhaskar", lang: "hi", url: "https://www.bhaskar.com/rss-v1--category-1061.xml", region: "india", section: "india", leaning: "centre" },
+  { id: "amarujala-delhi", outlet: "Amar Ujala", lang: "hi", url: "https://www.amarujala.com/rss/delhi-ncr.xml", region: "delhi", section: "delhi", leaning: "centre" },
+  { id: "amarujala-india", outlet: "Amar Ujala", lang: "hi", url: "https://www.amarujala.com/rss/india-news.xml", region: "india", section: "india", leaning: "centre" },
+  { id: "jagran-delhi", outlet: "Dainik Jagran", lang: "hi", url: "https://www.jagran.com/all-news-sitemap.xml", kind: "sitemap", path: /^\/delhi\//, region: "delhi", section: "delhi", leaning: "right" },
+  { id: "jagran-india", outlet: "Dainik Jagran", lang: "hi", url: "https://www.jagran.com/all-news-sitemap.xml", kind: "sitemap", path: /^\/(news\/national-|world\/)/, region: "india", section: "india", leaning: "right" },
+  { id: "hindustan-delhi", outlet: "Hindustan", lang: "hi", url: "https://www.livehindustan.com/news-sitemap.xml", kind: "sitemap", path: /^\/ncr\//, region: "delhi", section: "delhi", leaning: "centre" },
+  { id: "hindustan-india", outlet: "Hindustan", lang: "hi", url: "https://www.livehindustan.com/news-sitemap.xml", kind: "sitemap", path: /^\/(national|international)\//, region: "india", section: "india", leaning: "centre" },
+  { id: "prabhatkhabar", outlet: "Prabhat Khabar", lang: "hi", url: "https://www.prabhatkhabar.com/feed", region: "india", section: "india", leaning: "centre" },
+  { id: "bbc-hindi", outlet: "BBC Hindi", lang: "hi", url: "https://feeds.bbci.co.uk/hindi/rss.xml", region: "india", section: "india", leaning: "centre-left" },
+  // Marathi (Mumbai)
+  { id: "loksatta-mumbai", outlet: "Loksatta", lang: "mr", url: "https://www.loksatta.com/news-sitemap.xml", kind: "sitemap", path: /^\/(mumbai|maharashtra)\//, region: "mumbai", section: "mumbai", leaning: "centre-left" },
+  { id: "sakal-mumbai", outlet: "Sakal", lang: "mr", url: "https://www.esakal.com/news_sitemap.xml", kind: "sitemap", path: /^\/mumbai\//, region: "mumbai", section: "mumbai", leaning: "centre" },
+  // Bengali (Kolkata)
+  { id: "bartaman", outlet: "Bartaman", lang: "bn", url: "https://bartamanpatrika.com/news-sitemap.xml", kind: "sitemap", region: "kolkata", section: "kolkata", leaning: "centre" },
+  { id: "sangbadpratidin", outlet: "Sangbad Pratidin", lang: "bn", url: "https://www.sangbadpratidin.in/feed/", region: "kolkata", section: "kolkata", leaning: "centre-left" },
+  // Tamil (Chennai)
+  { id: "dailythanthi-chennai", outlet: "Daily Thanthi", lang: "ta", url: "https://www.dailythanthi.com/news_sitemap.xml", kind: "sitemap", path: /^\/news\/tamilnadu\//, region: "chennai", section: "chennai", leaning: "centre" },
+  { id: "dailythanthi-india", outlet: "Daily Thanthi", lang: "ta", url: "https://www.dailythanthi.com/news_sitemap.xml", kind: "sitemap", path: /^\/news\/india\//, region: "india", section: "india", leaning: "centre" },
+  { id: "dinamani", outlet: "Dinamani", lang: "ta", url: "https://www.dinamani.com/stories.rss", path: /^\/(?!galleries|videos|web-stories)/, region: "chennai", section: "chennai", leaning: "centre" },
+  { id: "bbc-tamil", outlet: "BBC Tamil", lang: "ta", url: "https://feeds.bbci.co.uk/tamil/rss.xml", region: "india", section: "india", leaning: "centre-left" },
+  // Telugu (Hyderabad)
+  { id: "eenadu-hyderabad", outlet: "Eenadu", lang: "te", url: "https://www.eenadu.net/sitemap-news.xml", kind: "sitemap", path: /^\/telugu-news\/telangana\//, region: "hyderabad", section: "hyderabad", leaning: "centre" },
+  { id: "eenadu-india", outlet: "Eenadu", lang: "te", url: "https://www.eenadu.net/sitemap-news.xml", kind: "sitemap", path: /^\/telugu-news\/india\//, region: "india", section: "india", leaning: "centre" },
+  { id: "andhrajyothy-hyderabad", outlet: "Andhra Jyothy", lang: "te", url: "https://www.andhrajyothy.com/sitemaps/news-sitemap.xml", kind: "sitemap", path: /^\/\d{4}\/telangana\//, region: "hyderabad", section: "hyderabad", leaning: "centre" },
+  { id: "sakshi", outlet: "Sakshi", lang: "te", url: "https://www.sakshi.com/rss.xml", region: "india", section: "india", leaning: "centre" },
+  { id: "bbc-telugu", outlet: "BBC Telugu", lang: "te", url: "https://feeds.bbci.co.uk/telugu/rss.xml", region: "india", section: "india", leaning: "centre-left" },
+  // Kannada (Bengaluru). Udayavani's sitemap mixes its English and Kannada editions: Kannada only.
+  { id: "prajavani", outlet: "Prajavani", lang: "kn", url: "https://www.prajavani.net/stories.rss", region: "bengaluru", section: "bengaluru", leaning: "centre" },
+  { id: "kannadaprabha", outlet: "Kannada Prabha", lang: "kn", url: "https://www.kannadaprabha.com/stories.rss", region: "bengaluru", section: "bengaluru", leaning: "centre" },
+  { id: "udayavani", outlet: "Udayavani", lang: "kn", url: "https://udayavani.com/news-sitemap.xml", kind: "sitemap", path: /^\/(bengaluru|bangalore|state-news)/, match: /[\u0C80-\u0CFF]/, region: "bengaluru", section: "bengaluru", leaning: "centre" },
+  { id: "vijayavani", outlet: "Vijayavani", lang: "kn", url: "https://www.vijayavani.net/stories.rss", region: "bengaluru", section: "bengaluru", leaning: "centre-right" },
+  // Malayalam (Kochi)
+  { id: "manorama", outlet: "Malayala Manorama", lang: "ml", url: "https://www.manoramaonline.com/news.news-sitemaplist.xml", kind: "sitemap", region: "kochi", section: "kochi", leaning: "centre" },
+  { id: "mathrubhumi-ml", outlet: "Mathrubhumi", lang: "ml", url: "https://www.mathrubhumi.com/sitemaps/mathrubhumi/rss", path: /^\/(ernakulam|thiruvananthapuram|news)\//, region: "kochi", section: "kochi", leaning: "centre-left" },
+  { id: "janmabhumi", outlet: "Janmabhumi", lang: "ml", url: "https://janmabhumi.in/feed/", region: "kochi", section: "kochi", leaning: "right" },
+  // Gujarati, Odia, Assamese
+  { id: "gujaratsamachar", outlet: "Gujarat Samachar", lang: "gu", url: "https://www.gujaratsamachar.com/news-sitemap.xml", kind: "sitemap", region: "india", section: "india", leaning: "centre" },
+  { id: "sambad", outlet: "Sambad", lang: "or", url: "https://sambad.in/rss", region: "india", section: "india", leaning: "centre" },
+  { id: "asomiyapratidin", outlet: "Asomiya Pratidin", lang: "as", url: "https://www.asomiyapratidin.in/rss", region: "india", section: "india", leaning: "centre" },
+
+  // ───────────── The world in its own languages (since 8 Dec 2026) ─────────────
+  // A country's own press is often the best source on it. Left out: Le Monde and Libération
+  // (article pages refuse us), Die Zeit (robots.txt bars all readers), Folha (links go through a
+  // host robots.txt bars), Globo, la Repubblica, Hürriyet and Ukrainska Pravda (refuse us),
+  // Xinhua and People's Daily (feeds frozen), state outlets that would sit oddly on a left-right
+  // scale (TASS, RIA).
+  { id: "tagesschau", outlet: "Tagesschau", lang: "de", url: "https://www.tagesschau.de/index~rss2.xml", region: "world", section: "world", leaning: "centre" },
+  { id: "spiegel", outlet: "Der Spiegel", lang: "de", url: "https://www.spiegel.de/schlagzeilen/index.rss", region: "world", section: "world", leaning: "centre-left" },
+  { id: "faz", outlet: "Frankfurter Allgemeine Zeitung", lang: "de", url: "https://www.faz.net/rss/aktuell/", region: "world", section: "world", leaning: "centre-right" },
+  { id: "rfi-fr", outlet: "RFI", lang: "fr", url: "https://www.rfi.fr/fr/rss", region: "world", section: "world", leaning: "centre" },
+  { id: "figaro", outlet: "Le Figaro", lang: "fr", url: "https://www.lefigaro.fr/rss/figaro_actualites.xml", region: "world", section: "world", leaning: "centre-right" },
+  { id: "elpais", outlet: "El País", lang: "es", url: "https://feeds.elpais.com/mrss-s/pages/ep/site/elpais.com/portada", region: "world", section: "world", leaning: "centre-left" },
+  { id: "elmundo", outlet: "El Mundo", lang: "es", url: "https://e00-elmundo.uecdn.es/elmundo/rss/portada.xml", region: "world", section: "world", leaning: "centre-right" },
+  { id: "lanacion", outlet: "La Nación", lang: "es", url: "https://www.lanacion.com.ar/arc/outboundfeeds/rss/?outputType=xml", region: "world", section: "world", leaning: "centre-right" },
+  { id: "zaobao", outlet: "Lianhe Zaobao", lang: "zh", url: "https://www.zaobao.com.sg/googlenews.xml", kind: "sitemap", region: "world", section: "world", leaning: "centre" },
+  { id: "nhk", outlet: "NHK", lang: "ja", url: "https://news.web.nhk/sitemap/sitemap-news-nationwide-article.xml", kind: "sitemap", region: "world", section: "world", leaning: "centre" },
+  { id: "yonhap-ko", outlet: "Yonhap", lang: "ko", url: "https://www.yna.co.kr/rss/news.xml", region: "world", section: "world", leaning: "centre" },
+  { id: "aawsat", outlet: "Asharq Al-Awsat", lang: "ar", url: "https://aawsat.com/feed", region: "world", section: "world", leaning: "centre-right" },
+  { id: "meduza", outlet: "Meduza", lang: "ru", url: "https://meduza.io/rss/all", region: "world", section: "world", leaning: "centre-left" },
+  { id: "kommersant", outlet: "Kommersant", lang: "ru", url: "https://www.kommersant.ru/rss/news.xml", region: "world", section: "world", leaning: "centre" },
+  { id: "ansa", outlet: "ANSA", lang: "it", url: "https://www.ansa.it/sito/notizie/topnews/topnews_rss.xml", region: "world", section: "world", leaning: "centre" },
+  { id: "jang", outlet: "Daily Jang", lang: "ur", url: "https://jang.com.pk/rss/1/1", region: "world", section: "world", leaning: "centre" },
+  { id: "prothomalo", outlet: "Prothom Alo", lang: "bn", url: "https://www.prothomalo.com/stories.rss", region: "world", section: "world", leaning: "centre" },
+  { id: "bbc-bangla", outlet: "BBC Bangla", lang: "bn", url: "https://feeds.bbci.co.uk/bengali/rss.xml", region: "world", section: "world", leaning: "centre-left" },
+  { id: "bbc-urdu", outlet: "BBC Urdu", lang: "ur", url: "https://feeds.bbci.co.uk/urdu/rss.xml", region: "world", section: "world", leaning: "centre-left" },
 ];
 
 const TIMES = "Bennett Coleman (Times group)";
@@ -370,6 +445,56 @@ export const OUTLETS: Record<string, OutletInfo> = {
   "Mathrubhumi English": { owner: "Mathrubhumi", tier: "core", leaning: "centre-left" },
   "Mid-Day": { owner: "Jagran Prakashan", tier: "core", leaning: "centre" },
   "Free Press Journal": { owner: "Free Press Journal", tier: "core", leaning: "centre" },
+  // Indian languages (since 8 Dec 2026). Owners as in the papers' own filings and common knowledge.
+  "Dainik Bhaskar": { owner: "DB Corp (Agarwal family)", tier: "core", leaning: "centre", lang: "hi" },
+  "Amar Ujala": { owner: "Amar Ujala Ltd (Maheshwari family)", tier: "core", leaning: "centre", lang: "hi" },
+  Hindustan: { owner: "HT Media (Birla)", tier: "core", leaning: "centre", lang: "hi" },
+  "Prabhat Khabar": { owner: "Usha Martin group (Jhawar family)", tier: "core", leaning: "centre", lang: "hi" },
+  "BBC Hindi": { owner: "BBC", tier: "core", leaning: "centre-left", lang: "hi" },
+  Loksatta: { owner: "Indian Express group", tier: "core", leaning: "centre-left", lang: "mr" },
+  Sakal: { owner: "Sakal Media Group (Pawar family)", tier: "core", leaning: "centre", lang: "mr" },
+  Bartaman: { owner: "Bartaman (Sengupta family)", tier: "core", leaning: "centre", lang: "bn" },
+  "Daily Thanthi": { owner: "Daily Thanthi group", tier: "core", leaning: "centre", lang: "ta" },
+  Dinamani: { owner: "Express Publications (Madurai)", tier: "core", leaning: "centre", lang: "ta" },
+  "BBC Tamil": { owner: "BBC", tier: "core", leaning: "centre-left", lang: "ta" },
+  Eenadu: { owner: "Ramoji group (Ushodaya Enterprises)", tier: "core", leaning: "centre", lang: "te" },
+  "BBC Telugu": { owner: "BBC", tier: "core", leaning: "centre-left", lang: "te" },
+  Prajavani: { owner: "The Printers (Mysore)", tier: "core", leaning: "centre", lang: "kn" },
+  "Kannada Prabha": { owner: "Express Publications (Madurai)", tier: "core", leaning: "centre", lang: "kn" },
+  Udayavani: { owner: "Manipal Media Network (Pai family)", tier: "core", leaning: "centre", lang: "kn" },
+  "Malayala Manorama": { owner: "Malayala Manorama", tier: "core", leaning: "centre", lang: "ml" },
+  Mathrubhumi: { owner: "Mathrubhumi", tier: "core", leaning: "centre-left", lang: "ml" },
+  "Gujarat Samachar": { owner: "Lok Prakashan (Shah family)", tier: "core", leaning: "centre", lang: "gu" },
+  "Asomiya Pratidin": { owner: "Pratidin Media Network", tier: "core", leaning: "centre", lang: "as" },
+  // Owned by politicians or seen as close to a party: they confirm, never lead.
+  "Dainik Jagran": { owner: "Jagran Prakashan", tier: "corroborate", leaning: "right", lang: "hi" },
+  "Andhra Jyothy": { owner: "Aamoda Publications (seen as close to the TDP)", tier: "corroborate", leaning: "centre", lang: "te" },
+  Vijayavani: { owner: "VRL Media (Vijay Sankeshwar, former BJP MP)", tier: "corroborate", leaning: "centre-right", lang: "kn" },
+  Sambad: { owner: "Eastern Media (Soumya Ranjan Patnaik, politician)", tier: "corroborate", leaning: "centre", lang: "or" },
+  // Party papers: only to show what that side says.
+  "Sangbad Pratidin": { owner: "Pratidin Prakashani (seen as close to the Trinamool Congress)", tier: "perspective", leaning: "centre-left", lang: "bn" },
+  Sakshi: { owner: "Jagati Publications (family of YSRCP chief Jagan Mohan Reddy)", tier: "perspective", leaning: "centre", lang: "te" },
+  Janmabhumi: { owner: "Mathruka Pracharanalayam (RSS-linked)", tier: "perspective", leaning: "right", lang: "ml" },
+  // The world in its own languages (since 8 Dec 2026)
+  Tagesschau: { owner: "ARD (German public broadcasting)", tier: "core", leaning: "centre", lang: "de" },
+  "Der Spiegel": { owner: "Spiegel group (staff and Augstein family)", tier: "core", leaning: "centre-left", lang: "de" },
+  "Frankfurter Allgemeine Zeitung": { owner: "FAZIT foundation", tier: "core", leaning: "centre-right", lang: "de" },
+  RFI: { owner: "France Médias Monde (French state)", tier: "core", leaning: "centre", lang: "fr" },
+  "Le Figaro": { owner: "Groupe Dassault (maker of the Rafale)", tier: "corroborate", leaning: "centre-right", lang: "fr" },
+  "El País": { owner: "PRISA", tier: "core", leaning: "centre-left", lang: "es" },
+  "El Mundo": { owner: "Unidad Editorial (RCS MediaGroup)", tier: "core", leaning: "centre-right", lang: "es" },
+  "La Nación": { owner: "La Nación (Saguier and Mitre families)", tier: "core", leaning: "centre-right", lang: "es" },
+  "Lianhe Zaobao": { owner: "SPH Media Trust", tier: "core", leaning: "centre", lang: "zh" },
+  NHK: { owner: "NHK (Japanese public broadcaster)", tier: "core", leaning: "centre", lang: "ja" },
+  Yonhap: { owner: "Yonhap News Agency", tier: "wire", leaning: "centre", lang: "ko" },
+  "Asharq Al-Awsat": { owner: "Saudi Research and Media Group", tier: "corroborate", leaning: "centre-right", lang: "ar" },
+  Meduza: { owner: "Meduza (independent, in exile in Riga)", tier: "core", leaning: "centre-left", lang: "ru" },
+  Kommersant: { owner: "Alisher Usmanov (USM)", tier: "corroborate", leaning: "centre", lang: "ru" },
+  ANSA: { owner: "ANSA (Italian newspapers' cooperative)", tier: "wire", leaning: "centre", lang: "it" },
+  "Daily Jang": { owner: "Jang Group", tier: "core", leaning: "centre", lang: "ur" },
+  "Prothom Alo": { owner: "Transcom Group", tier: "core", leaning: "centre", lang: "bn" },
+  "BBC Bangla": { owner: "BBC", tier: "core", leaning: "centre-left", lang: "bn" },
+  "BBC Urdu": { owner: "BBC", tier: "core", leaning: "centre-left", lang: "ur" },
   // Corroboration only: paid-content and equity-for-ads business, owner conflicts, partisan framing.
   "The Times of India": { owner: TIMES, tier: "corroborate", leaning: "centre-right" },
   "The Economic Times": { owner: TIMES, tier: "corroborate", leaning: "centre-right" },

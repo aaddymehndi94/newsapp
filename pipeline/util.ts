@@ -39,13 +39,33 @@ export async function fetchText(
           break;
         }
       }
-      text = new TextDecoder("utf-8").decode(Buffer.concat(chunks));
+      text = decodeBody(Buffer.concat(chunks), contentType);
     }
     return { ok: res.ok, status: res.status, text, finalUrl: res.url || url, contentType };
   } catch (err) {
     return { ok: false, status: 0, text: String((err as Error)?.message ?? err), finalUrl: url, contentType: "" };
   } finally {
     clearTimeout(t);
+  }
+}
+
+/**
+ * Bytes to text in the page's own encoding: the Content-Type header's charset, else the XML
+ * declaration's or an HTML meta tag's, else UTF-8. Most sites are UTF-8, but some foreign
+ * outlets still send ISO-8859-1 (Folha's feed) or ISO-8859-15 (El Mundo's pages).
+ */
+export function decodeBody(buf: Uint8Array, contentType = ""): string {
+  const head = new TextDecoder("latin1").decode(buf.subarray(0, 2048));
+  const charset = (
+    contentType.match(/charset=["']?([\w-]+)/i)?.[1] ??
+    head.match(/<\?xml[^>]*encoding=["']([\w-]+)/i)?.[1] ??
+    head.match(/<meta[^>]+charset=["']?([\w-]+)/i)?.[1] ??
+    "utf-8"
+  ).toLowerCase();
+  try {
+    return new TextDecoder(charset).decode(buf);
+  } catch {
+    return new TextDecoder("utf-8").decode(buf); // a label TextDecoder doesn't know
   }
 }
 

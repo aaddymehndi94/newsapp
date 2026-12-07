@@ -489,3 +489,13 @@ test("front page: leads never from a city, brief lines checked, slate leads fill
   const plan2 = cleanFront({ lead: ["war", "budget", "rbi", "chess"], brief: [{ id: "odisha", line: "The hooch toll in Balasore rose to 41" }] }, stories, []);
   assert.deepEqual(plan2.brief, [{ id: "odisha", line: "The hooch toll in Balasore rose to 41." }]);
 });
+
+test("pages and feeds are decoded in their own charset", async () => {
+  const { decodeBody } = await import("../pipeline/util.ts");
+  const latin1 = Buffer.from('<?xml version="1.0" encoding="ISO-8859-1"?><rss><title>Ação na Câmara</title></rss>', "latin1");
+  assert.match(decodeBody(latin1, "text/xml"), /Ação na Câmara/);
+  const fromHeader = Buffer.from("<p>Español</p>", "latin1");
+  assert.equal(decodeBody(fromHeader, "text/html; charset=ISO-8859-15"), "<p>Español</p>");
+  assert.equal(decodeBody(Buffer.from("<p>हिंदी</p>", "utf8"), "text/html"), "<p>हिंदी</p>");
+  assert.equal(decodeBody(Buffer.from("<p>x</p>"), "text/html; charset=nonsense-label"), "<p>x</p>");
+});
