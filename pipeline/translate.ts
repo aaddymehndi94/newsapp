@@ -86,9 +86,16 @@ export async function translateTitles(
   if (!items.length) return out;
   const { reqs, alias } = translationRequests(items);
   type Res = { items: { id: string; en: string }[] };
-  const results = opts.batch
-    ? await runBatch<Res>(reqs, meter, { deadline: opts.deadline, stateFile: opts.stateFile, pollMs: 15_000 })
-    : new Map(await Promise.all(reqs.map(async (r) => [r.customId, await callJson<Res>(r, meter)] as const)));
+  let results: Map<string, { ok: true; data: Res } | { ok: false; error: string }>;
+  try {
+    results = opts.batch
+      ? await runBatch<Res>(reqs, meter, { deadline: opts.deadline, stateFile: opts.stateFile, pollMs: 15_000 })
+      : new Map(await Promise.all(reqs.map(async (r) => [r.customId, await callJson<Res>(r, meter)] as const)));
+  } catch (e) {
+    // The edition goes ahead in English only rather than not at all.
+    log(`translate: failed (${(e as Error)?.message ?? e}); no headlines in other languages today`);
+    return out;
+  }
   for (const r of reqs) {
     const res = results.get(r.customId);
     if (!res?.ok) {
