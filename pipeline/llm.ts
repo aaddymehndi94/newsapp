@@ -32,7 +32,9 @@ export class CostMeter {
   total = 0;
   calls = 0;
   byModel: Record<string, number> = {};
-  add(model: string, u: Usage, batch: boolean): number {
+  /** By kind of request, from the custom id: editor, story, revise, translate, tech, deals. */
+  byStage: Record<string, number> = {};
+  add(model: string, u: Usage, batch: boolean, customId = "other"): number {
     const p = PRICES[model] ?? { in: 4, out: 20, cacheRead: 0.2 };
     const k = batch ? 0.5 : 1;
     const cost =
@@ -45,6 +47,8 @@ export class CostMeter {
     this.total += cost;
     this.calls++;
     this.byModel[model] = (this.byModel[model] ?? 0) + cost;
+    const stage = customId.split("_")[0];
+    this.byStage[stage] = (this.byStage[stage] ?? 0) + cost;
     return cost;
   }
 }
@@ -87,7 +91,7 @@ export async function callJson<T>(req: JsonRequest, meter: CostMeter): Promise<J
   try {
     const msg = await anthropic().messages.create(params(req));
     const res = extract<T>(msg);
-    meter.add(req.model, msg.usage as Usage, false);
+    meter.add(req.model, msg.usage as Usage, false, req.customId);
     return res;
   } catch (e) {
     const err = e as Error & { status?: number };
@@ -178,7 +182,7 @@ export async function runBatch<T>(
       if (!req) continue;
       if (r.result.type === "succeeded") {
         const msg = r.result.message as Anthropic.Message;
-        meter.add(req.model, msg.usage as Usage, true);
+        meter.add(req.model, msg.usage as Usage, true, req.customId);
         results.set(r.custom_id, extract<T>(msg));
       }
     }

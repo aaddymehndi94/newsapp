@@ -19,7 +19,9 @@ const ed = readJson<Record<string, unknown>>(file);
 if (!ed) throw new Error(`cannot read ${file}`);
 
 const meter = new CostMeter();
-const panels = await gatherPanels({ meter, marketsDir: path.join(ROOT, "data/markets") });
+// The startup deals come from the edition's own gather, which isn't kept: those stay as they are.
+const fresh = await gatherPanels({ meter, marketsDir: path.join(ROOT, "data/markets"), items: [], today: id.slice(0, 10) });
+const panels = { ...(ed.panels as object | undefined), ...fresh };
 if (argv.includes("--dry")) {
   console.log(JSON.stringify(panels, null, 1));
 } else {

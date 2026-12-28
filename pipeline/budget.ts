@@ -8,7 +8,10 @@ import type { FeedItem } from "./feeds.ts";
 const isCity = (r: string) => (CITY_SECTIONS as readonly string[]).includes(r);
 
 /** How many items an owner may show the editor in one section. */
-export function budgetFor(it: Pick<FeedItem, "region" | "tier" | "sectionHint">): number {
+export function budgetFor(it: Pick<FeedItem, "region" | "tier" | "sectionHint" | "lang">): number {
+  // Every headline in another language is translated before the editor sees it. On 28 Dec 2026,
+  // 618 were, for 48 credits, so these outlets show fewer.
+  if (it.lang && it.lang !== "en") return isCity(it.region) ? (it.tier === "corroborate" ? 3 : 6) : 10;
   if (isCity(it.region)) return it.tier === "corroborate" ? 4 : 10;
   if (it.tier === "wire") return it.sectionHint === "india" ? 30 : it.sectionHint === "business" ? 20 : 12;
   return 16;

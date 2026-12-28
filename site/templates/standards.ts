@@ -15,8 +15,9 @@ const SECTIONS: [string, string[]][] = [
   [
     "How stories are chosen",
     [
-      "Every morning we read about 180 news feeds and sitemaps from Indian, regional and international outlets, back to the previous edition. Reports of the same event are grouped together, and the editor scores each event for its consequences, its effect on India, how new it is, and the public interest. How many outlets carry a story counts as evidence, not as proof of importance: a court ruling or a regional report from one careful outlet can matter more than a story every outlet repeats.",
+      "Every morning we read about 240 news feeds and sitemaps from Indian, regional and international outlets, back to the previous edition. Reports of the same event are grouped together, and the editor scores each event for its consequences, its effect on India, how new it is, and either the public interest or how much it teaches or helps a reader. How many outlets carry a story counts as evidence, not as proof of importance: a court ruling or a regional report from one careful outlet can matter more than a story every outlet repeats.",
       "Each edition carries at least two court or rights stories, one of them from beyond the big cities, and any credible report of the state acting against a journalist. No running story gets more than two stories in one edition.",
+      "Ranked by consequence alone, a paper fills up with politics and war, so each edition limits them: outside the city sections, at most about eight stories on politics, five on war and diplomacy, three on crime and three on disasters. No topic takes more than about half of the India or World section, and at most two of the four stories at the top of the page are on those subjects.",
     ],
   ],
   [
@@ -31,12 +32,6 @@ const SECTIONS: [string, string[]][] = [
     [
       "Police, ministries and “government sources” are parties to a story, not referees: their account is reported as theirs, beside the account of the people they act against. We don’t repeat an unnamed official’s description of a named person. Accused people are described as accused until a court decides.",
       "We never publish anything that could identify a survivor of a sexual offence. On contested stories, a short box sets out how each side on record frames the story, without a verdict. Incitement is not a side.",
-    ],
-  ],
-  [
-    "The under-reported story",
-    [
-      "Most days we carry one story that matters but that mainstream outlets have not run: a court filing, an official dataset, an RTI reply, a regional report. It is labelled “Measured Edition analysis”, names the outlet whose reporting it is built on, says what we could not check, and is fact-checked against that reporting before it is published. Some days there is none.",
     ],
   ],
   [

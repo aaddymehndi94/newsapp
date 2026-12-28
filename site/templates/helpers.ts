@@ -154,6 +154,7 @@ export const SECTION_ORDER = [
   "weather",
   "business",
   "markets",
+  "startups",
   "ai-software",
   "science-tech",
   "health-environment",
@@ -178,12 +179,13 @@ const FALLBACK_NAMES: Record<string, string> = {
   city: "Cities",
   weather: "Weather",
   markets: "Markets",
-  "ai-software": "AI & Software",
+  startups: "Startups & Deals",
+  "ai-software": "AI, Software & Robotics",
   entertainment: "Entertainment",
 };
 
 /** The section each data panel lives in. */
-export const PANEL_SECTION = { weather: "weather", markets: "markets", tech: "ai-software", culture: "entertainment" } as const;
+export const PANEL_SECTION = { weather: "weather", markets: "markets", startups: "startups", tech: "ai-software", culture: "entertainment" } as const;
 
 export function sectionName(ed: Edition, sectionId: string): string {
   return ed.sections.find((s) => s.id === sectionId)?.name ?? FALLBACK_NAMES[sectionId] ?? "News";

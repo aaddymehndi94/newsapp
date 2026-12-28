@@ -261,25 +261,38 @@ it("renders data panels in their own sections, even with no stories there", asyn
   assert.match(html, /data-jump="markets"/);
 });
 
-it("renders In brief after the top stories, skipping leads, city stories and unknown ids", async () => {
+it("leaves out In brief, the under-reported block and music charts from older editions, but keeps their stories", async () => {
+  const { renderFront } = await import("./templates/front.ts");
+  const { parseEdition } = await import("./schema.ts");
+  const raw = JSON.parse(await readFile(path.join(path.dirname(fileURLToPath(import.meta.url)), "../data/editions/2026-12-28-am.json"), "utf8"));
+  const special = { ...raw.stories.find((s: { section: string }) => s.section === "india"), id: "an-older-analysis", rank: 99, special: { kind: "under-reported", label: "Measured Edition analysis", basedOn: ["The Wire"] } };
+  raw.stories.push(special);
+  const ed = parseEdition(raw, "t").edition!;
+  const html = renderFront(ed, { editions: [ed], latest: ed, sample: true, css: "/a.css", js: "/a.js", fontPreloads: [] });
+  assert.doesNotMatch(html, /In brief|id="under-reported"|Apple Music|class="song/);
+  assert.match(html, /an-older-analysis/);
+});
+
+it("shows the day's deals and programmes in Startups & Deals, even with no story there", async () => {
   const { renderFront } = await import("./templates/front.ts");
   const { parseEdition } = await import("./schema.ts");
   const raw = JSON.parse(await readFile(path.join(path.dirname(fileURLToPath(import.meta.url)), "fixtures/2026-11-24-am.json"), "utf8"));
-  const others = raw.stories.filter((s: { id: string; section: string }) => !raw.lead.includes(s.id) && !["bengaluru", "chennai", "delhi", "hyderabad", "kochi", "kolkata", "mumbai"].includes(s.section));
-  raw.brief = [
-    { id: raw.lead[0], line: "A lead story, already shown above." },
-    ...others.slice(0, 3).map((s: { id: string }, i: number) => ({ id: s.id, line: `Brief line number ${i + 1} & more.` })),
-    { id: "no-such-story", line: "Nothing." },
-  ];
+  raw.panels = {
+    ...raw.panels,
+    startups: {
+      fetchedAt: "2026-12-29T00:00:00Z",
+      deals: [
+        { company: "Unmannd <b>", kind: "funding", amount: "$5 million", what: "makes drones for the armed forces", by: "Speciale", url: "https://inc42.com/x", outlet: "Inc42" },
+        { company: "Bad link", kind: "funding", what: "", url: "javascript:alert(1)", outlet: "X" },
+      ],
+      programmes: [{ name: "Agri grant", what: "₹20 lakh for farm startups", deadline: "January 31", url: "https://example.com/g", outlet: "Entrackr" }],
+    },
+  };
   const ed = parseEdition(raw, "t").edition!;
   const html = renderFront(ed, { editions: [ed], latest: ed, sample: true, css: "/a.css", js: "/a.js", fontPreloads: [] });
-  assert.match(html, /id="in-brief"/);
-  assert.equal((html.match(/class="card brief-item"/g) ?? []).length, 3);
-  assert.match(html, /Brief line number 1 &amp; more\./);
-  assert.doesNotMatch(html, /A lead story, already shown above/);
-  assert.ok(html.indexOf('id="in-brief"') > html.indexOf('id="top-stories"'));
-  // Fewer than three usable lines: no block at all.
-  raw.brief = raw.brief.slice(0, 2);
-  const ed2 = parseEdition(raw, "t").edition!;
-  assert.doesNotMatch(renderFront(ed2, { editions: [ed2], latest: ed2, sample: true, css: "/a.css", js: "/a.js", fontPreloads: [] }), /id="in-brief"/);
+  assert.match(html, /id="startups"/);
+  assert.match(html, /Unmannd &lt;b&gt;/);
+  assert.match(html, /Funding led by Speciale/);
+  assert.match(html, /Apply by January 31/);
+  assert.doesNotMatch(html, /Bad link/);
 });

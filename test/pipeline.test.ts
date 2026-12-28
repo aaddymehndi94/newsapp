@@ -401,23 +401,6 @@ test("Wikipedia leads: the first section's paragraphs without styles or referenc
   assert.deepEqual(matchPast("US proposes tariffs of up to 25% on India and 13 other economies", past).map((p) => p.headline), [past[0].headline]);
 });
 
-test("under-reported candidates: independent outlets' reports no mainstream outlet ran and the edition didn't pick", async () => {
-  const { findCandidates } = await import("../pipeline/underreported.ts");
-  const it = (id: string, outlet: string, title: string, link = `https://example.in/india/${id}`) =>
-    ({ id, outlet, title, link, summary: "", region: "india", sectionHint: "india", published: "2026-11-25T10:00:00Z" }) as FeedItem;
-  const library = [
-    it("w1", "The Wire", "RTI reply shows 40% of Bihar flood relief funds were never released to districts"),
-    it("w2", "Scroll", "Supreme Court asks Centre to explain delay in Great Nicobar forest clearance"),
-    it("h1", "The Hindu", "Supreme Court asks Centre to explain Great Nicobar forest clearance delay"),
-    it("w3", "The Quint", "Opinion: Why the flood relief debate misses the point entirely for Bihar"),
-    it("w4", "ThePrint", "Volume of EU legal text has more than doubled since 2010, study shows", "https://theprint.in/world/eu-legal-text/1/"),
-    it("w5", "LiveLaw", "Kerala High Court orders audit of temple board accounts after RTI disclosures"),
-  ];
-  const picks = [{ key: "k", workingHeadline: "Kerala High Court orders audit of temple board accounts", itemIds: ["x"] }] as never;
-  const ids = findCandidates(library, picks, new Map()).map((c) => c.item.id);
-  assert.deepEqual(ids, ["w1"], "w2 is in The Hindu, w3 is opinion, w4 is world news, w5 is already in the edition");
-});
-
 test("translation: headlines go out in chunks with short ids and come back in place, originals kept", async () => {
   const { translationRequests, applyTranslations } = await import("../pipeline/translate.ts");
   const mk = (id: string, title: string, lang: string): FeedItem => ({ id, sourceId: "s", outlet: "Dainik X", leaning: "centre", region: "india", sectionHint: "india", kind: "rss", tier: "core", owner: "X", title, link: `https://x/${id}`, summary: "", lang });
@@ -464,30 +447,104 @@ test("a foreign-language report isn't called stray just because its page shares 
   assert.deepEqual(strayItems({ ...pick, itemIds: ["a", "b", "c"] }, items, story, () => "ଓଡ଼ିଶାରେ ମଦ"), ["c"]);
 });
 
-test("front page: leads never from a city, brief lines checked, slate leads fill the gaps", async () => {
-  const { cleanFront } = await import("../pipeline/frontpage.ts");
-  const st = (id: string, section: string, text = "Police said 41 people died in Balasore.") => ({ id, section, headline: id, summary: "", text, outlets: 3 });
-  const stories = [st("war", "world"), st("budget", "india"), st("blr", "bengaluru"), st("rbi", "business"), st("odisha", "india"), st("chess", "sports"), st("ur", "india")];
-  stories[6] = { ...stories[6], special: true } as never;
-  const plan = cleanFront(
+test("leads: at most two of four on politics, war, crime or disaster, no topic twice, never a city", async () => {
+  const { chooseLeads } = await import("../pipeline/editor.ts");
+  const s = (key: string, topic: string | undefined, section = "india", lead = true) => ({ key, topic, section, lead }) as never as { key: string; section: "india"; lead: boolean };
+  const keys = (xs: { key: string }[]) => xs.map((x) => x.key);
+  const day = [s("war", "conflict", "world"), s("war2", "conflict", "world"), s("bill", "politics"), s("fire", "disaster"), s("blr", "society", "bengaluru"), s("gdp", "economy", "business"), s("moon", "science", "science-tech"), s("film", "culture", "entertainment", false)];
+  assert.deepEqual(keys(chooseLeads(day)), ["war", "bill", "gdp", "moon"]);
+  // Only one light story marked: the best unmarked one comes in before a third heavy story.
+  assert.deepEqual(keys(chooseLeads(day.filter((x) => x.key !== "moon"))), ["war", "bill", "gdp", "film"]);
+  // Nothing but politics to be had: four leads all the same.
+  assert.equal(chooseLeads([1, 2, 3, 4, 5].map((i) => s(`p${i}`, "politics"))).length, 4);
+  // Older slates have no topics: the first four marked.
+  assert.deepEqual(keys(chooseLeads([s("a", undefined), s("b", undefined, "india", false), s("c", undefined), s("d", undefined), s("e", undefined)])), ["a", "c", "d", "e"]);
+});
+
+test("selection: politics and war are capped even when they score highest", async () => {
+  const { selectStories, TOPIC_CAPS, RANGES } = await import("../pipeline/editor.ts");
+  const items = new Map<string, FeedItem>();
+  let n = 0;
+  const cand = (section: string, topic: string, score: number) => {
+    const id = `t${n++}`;
+    items.set(id, { id, outlet: `O${n}`, owner: `O${n}`, tier: "core" } as FeedItem);
+    return { key: id, section, topic, rank: n, lead: false, workingHeadline: id, angle: "", itemIds: [id], contested: false, videoId: "", scores: { consequence: score, india: score, newness: score, publicInterest: 0, interest: score }, saga: "", beat: "other" } as never;
+  };
+  const many = (k: number, section: string, topic: string, score: number) => Array.from({ length: k }, () => cand(section, topic, score));
+  const cands = [
+    ...many(10, "india", "politics", 3), ...many(3, "india", "society", 1), ...many(3, "india", "economy", 1),
+    ...many(8, "world", "conflict", 3), ...many(5, "world", "politics", 3), ...many(4, "world", "science", 1),
+    ...many(6, "business", "politics", 3), ...many(6, "business", "companies", 1),
+  ];
+  const { stories } = selectStories(cands, items);
+  const count = (f: (s: (typeof stories)[number]) => boolean) => stories.filter(f).length;
+  assert.ok(count((s) => s.topic === "politics") <= TOPIC_CAPS.politics!);
+  assert.ok(count((s) => s.topic === "conflict") <= TOPIC_CAPS.conflict!);
+  assert.ok(count((s) => s.section === "india" && s.topic === "politics") <= Math.ceil(RANGES.india[1] / 2));
+  assert.ok(count((s) => s.section === "india" && s.topic !== "politics") >= 4);
+  assert.ok(count((s) => s.section === "world" && s.topic === "science") >= 2);
+});
+
+test("revisions are edits: applied wherever the text occurs, short or missing passages ignored", async () => {
+  const { applyEdits, buildRevisionRequest } = await import("../pipeline/writer.ts");
+  const story = { headline: "Bank raises rate", dek: "It rose amid inflation.", summary: "S.", body: ["Rates rose amid inflation.", "This matters because loans cost more.", "The end."], keyFacts: ["Rates rose amid inflation."], background: "", whatNext: "", perspectives: [], dateline: "", developing: false, tags: [], imageQuery: "bank", imageAlt: "a bank" };
+  const { story: out, applied } = applyEdits(story, [
+    { find: "Rates rose amid inflation.", replace: "Rates rose as prices climbed." },
+    { find: "This matters because loans cost more.", replace: "" },
+    { find: "not in the draft", replace: "x" },
+    { find: "e", replace: "E" },
+  ]);
+  assert.equal(applied, 2);
+  assert.deepEqual(out.body, ["Rates rose as prices climbed.", "The end."]);
+  assert.deepEqual(out.keyFacts, ["Rates rose as prices climbed."]);
+  assert.equal(story.body.length, 3, "the draft is left alone");
+  const pick = { key: "k", section: "business" } as never;
+  assert.doesNotMatch(buildRevisionRequest(pick, story, ["amid"], { docs: "THE SOURCES", withSources: false }).user, /THE SOURCES/);
+  assert.match(buildRevisionRequest(pick, story, ["figures no source gives"], { docs: "THE SOURCES", withSources: true }).user, /THE SOURCES/);
+});
+
+test("structured article text is read when a page offers it, never when it is for subscribers", async () => {
+  const { structuredText } = await import("../pipeline/enrich.ts");
+  const { parseHTML } = await import("linkedom");
+  const doc = (json: string) => parseHTML(`<html><head><script type="application/ld+json">${json}</script></head><body></body></html>`).document as never;
+  assert.equal(structuredText(doc(`{"@graph":[{"@type":"NewsArticle","articleBody":"First line.\nSecond &amp; last."}]}`)), "First line. Second & last.");
+  assert.equal(structuredText(doc(`{"@type":"NewsArticle","isAccessibleForFree":"False","articleBody":"Paid text."}`)), undefined);
+  assert.equal(structuredText(doc(`{"@type":"NewsArticle","hasPart":{"isAccessibleForFree":false},"articleBody":"Paid text."}`)), undefined);
+  assert.equal(structuredText(doc("not json")), undefined);
+});
+
+test("deals: rows must match their report; candidates come from startup feeds and business deal news", async () => {
+  const { cleanDeals, dealCandidates } = await import("../pipeline/panels/deals.ts");
+  const it = (id: string, title: string, extra: Partial<FeedItem> = {}) => ({ id, outlet: "Inc42", tier: "core", sectionHint: "startups", title, summary: "", link: `https://x/${id}`, ...extra }) as FeedItem;
+  const a = it("a", "Unmannd raises $5 million led by Speciale");
+  const b = it("b", "KleeNest raises $2.4 Mn");
+  const got = cleanDeals(
     {
-      lead: ["war", "blr", "ghost"],
-      brief: [
-        { id: "war", line: "Already a lead." },
-        { id: "odisha", line: "The hooch toll in Balasore rose to 41" },
-        { id: "rbi", line: "The RBI cut rates by 50 basis points to 5.25%." }, // figures not in the story
-        { id: "chess", line: "The match comes amid rising interest." }, // stock phrase
-        { id: "ur", line: "The under-reported piece has its own block." },
-        { id: "blr", line: "A city story." },
+      deals: [
+        { item: "d0", company: "Unmannd", kind: "funding", amount: "$5 million", what: "makes drones", by: "Speciale" },
+        { item: "d0", company: "unmannd", kind: "funding", amount: "$5 million", what: "", by: "" },
+        { item: "d1", company: "KleeNest", kind: "funding", amount: "$24 million", what: "", by: "" },
+        { item: "d1", company: "Someone Else", kind: "funding", amount: "", what: "", by: "" },
+        { item: "d9", company: "Ghost", kind: "funding", amount: "", what: "", by: "" },
       ],
+      programmes: [{ item: "d1", name: "Grant", what: "₹50 lakh for founders", deadline: "" }],
     },
-    stories,
-    ["budget", "rbi", "war", "odisha"],
+    new Map([["d0", a], ["d1", b]]),
   );
-  assert.deepEqual(plan.lead, ["war", "budget", "rbi", "odisha"]);
-  assert.deepEqual(plan.brief, []); // odisha became a lead; the rest fail a rule
-  const plan2 = cleanFront({ lead: ["war", "budget", "rbi", "chess"], brief: [{ id: "odisha", line: "The hooch toll in Balasore rose to 41" }] }, stories, []);
-  assert.deepEqual(plan2.brief, [{ id: "odisha", line: "The hooch toll in Balasore rose to 41." }]);
+  assert.deepEqual(got.deals.map((d) => [d.company, d.amount, d.by, d.url]), [["Unmannd", "$5 million", "Speciale", "https://x/a"]]);
+  assert.deepEqual(got.programmes, []);
+  const c = dealCandidates([a, a, it("p", "A press release", { tier: "corroborate" }), it("m", "Tata buys a stake in a chip maker", { sectionHint: "business" }), it("g", "GST council meets", { sectionHint: "business" })]);
+  assert.deepEqual(c.map((x) => x.id), ["a", "m"]);
+});
+
+test("health: a board without the Sensex or an empty startups section is reported", async () => {
+  const { problemsIn } = await import("../pipeline/health.ts");
+  const q = (id: string) => ({ id }) as never;
+  const whole = { date: "2026-12-29", stories: [{ section: "startups" }] as never, panels: { weather: { fetchedAt: "", cities: [{}] as never }, markets: { fetchedAt: "", quotes: ["sensex", "nifty50", "sp500", "nasdaq", "usdinr", "gold", "bitcoin"].map(q) } } };
+  assert.deepEqual(problemsIn(whole), []);
+  const bad = problemsIn({ ...whole, stories: [], panels: { ...whole.panels, markets: { fetchedAt: "", quotes: [q("gold")] } } });
+  assert.match(bad[0], /sensex, nifty50/);
+  assert.equal(bad.length, 2);
 });
 
 test("pages and feeds are decoded in their own charset", async () => {

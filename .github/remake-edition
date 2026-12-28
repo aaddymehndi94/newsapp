@@ -1,2 +1,4 @@
 # Changing this file on main re-makes today's edition on GitHub (see .github/workflows/edition.yml).
-# Each re-make costs a full edition (about $1.90–2.05). Last request: 2026-12-14 12:40 IST (both of last night's runs failed at the first paid call: the Anthropic credit balance had run out; the owner has since replaced the API key).
+# After 2 pm India time it makes a second, evening edition instead. Each costs a full edition (about
+# $1.50–2.00). Last request: 2026-12-28 evening, a special evening edition the owner asked for (first
+# run with the topic caps and Startups & Deals).

@@ -17,11 +17,11 @@ interface PastStory {
 
 /** Our stories from editions in the last `days` days (newest first), with their edition date. */
 export function pastStories(editionsDir: string, beforeDate: string, days = 14): (PastStory & { date: string })[] {
-  const since = new Date(Date.parse(`${beforeDate}T00:00:00Z`) - days * 86400_000).toISOString().slice(0, 10);
+  const since = new Date(Date.parse(`${beforeDate.slice(0, 10)}T00:00:00Z`) - days * 86400_000).toISOString().slice(0, 10);
   const out: (PastStory & { date: string })[] = [];
   for (const f of fs.readdirSync(editionsDir).filter((f) => f.endsWith(".json")).sort().reverse()) {
     const date = f.slice(0, 10);
-    if (date >= beforeDate || date < since) continue;
+    if (f.replace(/\.json$/, "") >= beforeDate || date < since) continue;
     try {
       const ed = JSON.parse(fs.readFileSync(path.join(editionsDir, f), "utf8")) as { stories?: PastStory[] };
       for (const s of ed.stories ?? []) out.push({ ...s, date });

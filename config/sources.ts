@@ -19,6 +19,7 @@ export type SectionHint =
   | "environment"
   | City
   | "ai"
+  | "startups"
   | "weather"
   | "entertainment";
 
@@ -153,6 +154,34 @@ export const SOURCES: Source[] = [
   { id: "hindu-business", outlet: "The Hindu", url: "https://www.thehindu.com/business/feeder/default.rss", region: "india", section: "business", leaning: "centre-left" },
   { id: "et-top", outlet: "The Economic Times", url: "https://economictimes.indiatimes.com/rssfeedstopstories.cms", region: "india", section: "business", leaning: "centre-right" },
 
+  { id: "mint-companies", outlet: "Mint", url: "https://www.livemint.com/rss/companies", region: "india", section: "business", leaning: "centre" },
+  { id: "hbl-companies", outlet: "The Hindu BusinessLine", url: "https://www.thehindubusinessline.com/companies/feeder/default.rss", region: "india", section: "business", leaning: "centre" },
+  { id: "hbl-tech", outlet: "The Hindu BusinessLine", url: "https://www.thehindubusinessline.com/info-tech/feeder/default.rss", region: "india", section: "tech", leaning: "centre" },
+
+  // ───────────── Startups, funding, deals, programmes (since 29 Dec 2026) ─────────────
+  // Until then no feed covered them: about one such story every few days in 35 editions.
+  // Tried and refused (403): The Ken, Tech in Asia, Crunchbase News, The Robot Report, FinSMEs,
+  // Business Standard's startup feed. MediaNama's robots.txt bars readers. No feed: VCCircle,
+  // Startup India, The Morning Context.
+  { id: "inc42", outlet: "Inc42", url: "https://inc42.com/feed/", region: "india", section: "startups", leaning: "centre" },
+  { id: "entrackr", outlet: "Entrackr", url: "https://entrackr.com/rss", region: "india", section: "startups", leaning: "centre" },
+  { id: "hbl-startups", outlet: "The Hindu BusinessLine", url: "https://www.thehindubusinessline.com/specials/emerging-entrepreneurs/feeder/default.rss", region: "india", section: "startups", leaning: "centre" },
+  { id: "tc-startups", outlet: "TechCrunch", url: "https://techcrunch.com/category/startups/feed/", region: "world", section: "startups", leaning: "centre" },
+  { id: "eu-startups", outlet: "EU-Startups", url: "https://www.eu-startups.com/feed/", region: "world", section: "startups", leaning: "centre" },
+  { id: "yc-blog", outlet: "Y Combinator", url: "https://www.ycombinator.com/blog/feed", region: "world", section: "startups", leaning: "centre" },
+  { id: "opportunity-desk", outlet: "Opportunity Desk", url: "https://opportunitydesk.org/feed/", region: "world", section: "startups", leaning: "centre" },
+  // Corroboration only: company profiles, press releases and paid stories sit beside the news.
+  // YourStory refuses readers its pages, so only what its feed carries is used.
+  { id: "yourstory", outlet: "YourStory", url: "https://yourstory.com/feed", region: "india", section: "startups", leaning: "centre", fetchPages: false },
+  { id: "startuptalky", outlet: "StartupTalky", url: "https://startuptalky.com/rss/", region: "india", section: "startups", leaning: "centre" },
+  { id: "indianweb2", outlet: "IndianWeb2", url: "https://www.indianweb2.com/feeds/posts/default", region: "india", section: "startups", leaning: "centre" },
+  { id: "et-startups", outlet: "The Economic Times", url: "https://economictimes.indiatimes.com/tech/startups/rssfeeds/78570540.cms", region: "india", section: "startups", leaning: "centre-right" },
+
+  // ───────────── India beyond politics (since 29 Dec 2026) ─────────────
+  { id: "ie-education", outlet: "The Indian Express", url: "https://indianexpress.com/section/education/feed/", region: "india", section: "india", leaning: "centre-left" },
+  { id: "hindu-education", outlet: "The Hindu", url: "https://www.thehindu.com/education/feeder/default.rss", region: "india", section: "india", leaning: "centre-left" },
+  { id: "better-india", outlet: "The Better India", url: "https://www.thebetterindia.com/feed/", region: "india", section: "india", leaning: "centre" },
+
   // ───────────── Cities (readers pick one on the site) ─────────────
   // Each city is led by outlets with their own city desks; The Times of India's city feeds only
   // corroborate, and the editor sees at most 4 of their items per city. Thin days give a city
@@ -244,6 +273,9 @@ export const SOURCES: Source[] = [
   { id: "hindu-scitech", outlet: "The Hindu", url: "https://www.thehindu.com/sci-tech/feeder/default.rss", region: "india", section: "science", leaning: "centre-left" },
   { id: "ars", outlet: "Ars Technica", url: "https://feeds.arstechnica.com/arstechnica/index", region: "world", section: "tech", leaning: "centre-left" },
   { id: "verge", outlet: "The Verge", url: "https://www.theverge.com/rss/index.xml", region: "world", section: "tech", leaning: "centre-left" },
+  { id: "wired", outlet: "Wired", url: "https://www.wired.com/feed/rss", region: "world", section: "tech", leaning: "centre-left" },
+  { id: "rest-of-world", outlet: "Rest of World", url: "https://restofworld.org/feed/latest/", region: "world", section: "tech", leaning: "centre" },
+  { id: "new-atlas", outlet: "New Atlas", url: "https://newatlas.com/index.rss", region: "world", section: "science", leaning: "centre" },
   { id: "techcrunch", outlet: "TechCrunch", url: "https://techcrunch.com/feed/", region: "world", section: "tech", leaning: "centre" },
   { id: "guardian-sci", outlet: "The Guardian", url: "https://content.guardianapis.com/search?section=science", kind: "guardian", fallback: "https://www.theguardian.com/science/rss", region: "world", section: "science", leaning: "left" },
   { id: "guardian-tech", outlet: "The Guardian", url: "https://content.guardianapis.com/search?section=technology", kind: "guardian", fallback: "https://www.theguardian.com/technology/rss", region: "world", section: "tech", leaning: "left" },
@@ -260,6 +292,9 @@ export const SOURCES: Source[] = [
 
   // ───────────── AI & software ─────────────
   { id: "verge-ai", outlet: "The Verge", url: "https://www.theverge.com/rss/ai-artificial-intelligence/index.xml", region: "world", section: "ai", leaning: "centre-left" },
+  { id: "aim", outlet: "Analytics India Magazine", url: "https://analyticsindiamag.com/feed/", region: "india", section: "ai", leaning: "centre" },
+  { id: "ieee-robotics", outlet: "IEEE Spectrum", url: "https://spectrum.ieee.org/feeds/topic/robotics.rss", region: "world", section: "ai", leaning: "centre" },
+  { id: "robohub", outlet: "Robohub", url: "https://robohub.org/feed/", region: "world", section: "ai", leaning: "centre" },
   { id: "techcrunch-ai", outlet: "TechCrunch", url: "https://techcrunch.com/category/artificial-intelligence/feed/", region: "world", section: "ai", leaning: "centre" },
   { id: "ars-ai", outlet: "Ars Technica", url: "https://arstechnica.com/ai/feed/", region: "world", section: "ai", leaning: "centre-left" },
   { id: "mittr-ai", outlet: "MIT Technology Review", url: "https://www.technologyreview.com/topic/artificial-intelligence/feed", region: "world", section: "ai", leaning: "centre" },
@@ -422,6 +457,18 @@ export const OUTLETS: Record<string, OutletInfo> = {
   "The New Indian Express": { owner: "Express Publications (Madurai)", tier: "core", leaning: "centre" },
   "Hindustan Times": { owner: "HT Media (Birla)", tier: "core", leaning: "centre" },
   Mint: { owner: "HT Media (Birla)", tier: "core", leaning: "centre" },
+  "The Hindu BusinessLine": { owner: HINDU, tier: "core", leaning: "centre" },
+  // Startups and deals
+  Inc42: { owner: "Inc42 Media", tier: "core", leaning: "centre" },
+  Entrackr: { owner: "Entrackr", tier: "core", leaning: "centre" },
+  "Analytics India Magazine": { owner: "Analytics India Magazine", tier: "core", leaning: "centre" },
+  "EU-Startups": { owner: "EU-Startups", tier: "core", leaning: "centre" },
+  "Opportunity Desk": { owner: "Opportunity Desk", tier: "core", leaning: "centre" },
+  "Y Combinator": { owner: "Y Combinator", tier: "primary", leaning: "centre" },
+  YourStory: { owner: "YourStory Media", tier: "corroborate", leaning: "centre" },
+  StartupTalky: { owner: "StartupTalky", tier: "corroborate", leaning: "centre" },
+  IndianWeb2: { owner: "IndianWeb2", tier: "corroborate", leaning: "centre" },
+  "The Better India": { owner: "The Better India", tier: "corroborate", leaning: "centre" },
   "Business Standard": { owner: "Business Standard (Kotak)", tier: "core", leaning: "centre" },
   ThePrint: { owner: "ThePrint", tier: "core", leaning: "centre" },
   "The Wire": { owner: "Foundation for Independent Journalism", tier: "core", leaning: "left" },
@@ -538,6 +585,11 @@ export const OUTLETS: Record<string, OutletInfo> = {
   "The Straits Times": { owner: "SPH Media Trust", tier: "core", leaning: "centre" },
   // Science, technology, AI
   "Ars Technica": { owner: CONDE, tier: "core", leaning: "centre-left" },
+  Wired: { owner: CONDE, tier: "core", leaning: "centre-left" },
+  "Rest of World": { owner: "Rest of World (non-profit)", tier: "core", leaning: "centre" },
+  "New Atlas": { owner: "New Atlas", tier: "core", leaning: "centre" },
+  "IEEE Spectrum": { owner: "IEEE (engineers' association)", tier: "core", leaning: "centre" },
+  Robohub: { owner: "Robohub (non-profit)", tier: "core", leaning: "centre" },
   "The Verge": { owner: "Vox Media", tier: "core", leaning: "centre-left" },
   TechCrunch: { owner: "Yahoo", tier: "core", leaning: "centre" },
   ScienceDaily: { owner: "ScienceDaily", tier: "core", leaning: "centre" },

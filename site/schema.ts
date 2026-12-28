@@ -155,16 +155,15 @@ const TechPanelSchema = z.looseObject({
   tools: rows(z.looseObject({ name: z.string().min(1), url: httpUrl, discussionUrl: httpUrl, points: num, comments: num, what: z.string().min(1) })),
 });
 
+const StartupsPanelSchema = z.looseObject({
+  fetchedAt: z.string(),
+  deals: rows(z.looseObject({ company: z.string().min(1), kind: z.enum(["funding", "acquisition", "ipo", "fund", "shutdown"]), amount: z.string().optional(), what: z.string(), by: z.string().optional(), url: httpUrl, outlet: z.string().min(1) })),
+  programmes: rows(z.looseObject({ name: z.string().min(1), what: z.string().min(1), deadline: z.string().optional(), url: httpUrl, outlet: z.string().min(1) })),
+});
+
 const Movie = z.looseObject({ title: z.string().min(1), date: z.string(), url: httpUrl, poster: httpUrl.optional().catch(undefined), language: z.string().optional(), trailer: z.string().regex(/^[A-Za-z0-9_-]{11}$/).optional().catch(undefined) });
 const CulturePanelSchema = z.looseObject({
   fetchedAt: z.string(),
-  charts: rows(
-    z.looseObject({
-      id: z.string(),
-      name: z.string().min(1),
-      songs: rows(z.looseObject({ rank: z.number().int(), title: z.string().min(1), artist: z.string(), url: httpUrl, artwork: httpUrl.optional().catch(undefined) })),
-    }),
-  ),
   nowShowing: rows(Movie).optional().catch(undefined),
   comingSoon: rows(Movie).optional().catch(undefined),
 });
@@ -172,6 +171,7 @@ const CulturePanelSchema = z.looseObject({
 export const PanelsSchema = z.looseObject({
   weather: WeatherPanelSchema.optional().catch(undefined),
   markets: MarketsPanelSchema.optional().catch(undefined),
+  startups: StartupsPanelSchema.optional().catch(undefined),
   tech: TechPanelSchema.optional().catch(undefined),
   culture: CulturePanelSchema.optional().catch(undefined),
 });
@@ -188,7 +188,6 @@ export const EditionSchema = z.looseObject({
   slot: z.enum(["morning", "evening"]),
   publishedAt: z.string().refine((v) => !Number.isNaN(Date.parse(v)), "publishedAt must be ISO 8601"),
   lead: z.array(z.string()).default([]),
-  brief: z.array(z.looseObject({ id: z.string().min(1), line: z.string().min(1) })).optional().catch(undefined),
   sections: z
     .array(z.looseObject({ id: z.string().min(1), name: z.string().min(1), storyIds: z.array(z.string()).default([]) }))
     .default([]),

@@ -82,14 +82,14 @@ export function renderAbout(ctx: SiteCtx): string {
       {
         heading: "What it is",
         paras: [
-          "A free daily news edition from India, out at 5 am IST: the day’s main news from India and the world, business, science, sport and entertainment, and three stories for each of seven Indian cities. About seventy stories, each short enough to read on a phone.",
+          "A free daily news edition from India, out at 5 am IST: the day’s main news from India and the world, business, science, sport and entertainment, startups and deals, and two to four stories for each of seven Indian cities. About sixty stories, each short enough to read on a phone.",
           "No ads, no paywall, no sign-up, no tracking cookies, and no feed tuned to what you clicked yesterday. Everyone gets the same edition.",
         ],
       },
       {
         heading: "How it is made",
         paras: [
-          `Every morning a program reads about 180 news feeds from ${outlets} outlets in India and abroad and groups the reports of each event. An AI editor (Claude Opus, made by Anthropic) chooses the stories; an AI writer (Claude Sonnet) writes each one in its own words from three to six outlets’ reporting. Code then checks every story for copied wording, talk about the sources, stale dates and “first” or “record” claims no source makes, and sends it back for a rewrite when something is wrong.`,
+          `Every morning a program reads about 240 news feeds from ${outlets} outlets in India and abroad and groups the reports of each event. An AI editor (Claude Opus, made by Anthropic) chooses the stories; an AI writer (Claude Sonnet) writes each one in its own words from three to six outlets’ reporting. Code then checks every story for copied wording, talk about the sources, stale dates and “first” or “record” claims no source makes, and sends it back for a rewrite when something is wrong.`,
           "Every story lists the reports it was written from, with a link to each and a mark for the outlet’s general leaning, so you can see the mix and read the originals. <a href=\"/standards/\">How we work</a> sets out the rules, and <a href=\"/sources/\">our sources</a> lists every outlet with its owner and tier.",
         ],
       },

@@ -5,8 +5,8 @@
 
 ## What you'll find
 
-- About 70 stories per edition across India, World, your city, Weather, Business, Markets,
-  AI & Software, Science & Tech, Health & Environment, Entertainment and Sports. The city section
+- About 64 stories per edition across India, World, your city, Weather, Business, Markets,
+  Startups & Deals, AI, Software & Robotics, Science & Tech, Health & Environment, Entertainment and Sports. The city section
   covers Bengaluru, Chennai, Delhi, Hyderabad, Kochi, Kolkata and Mumbai: pick yours once and the
   site remembers it. Every story has a picture; about a quarter have a news video.
 - Front page: big lead story, three more top stories, then sections. Tap a story, read it, tap
@@ -20,7 +20,7 @@
 ## How it works
 
 Once a day (owner's choice from 2026-11-24). **GitHub Actions makes it, starting at 03:37 IST** (with 04:17 and 04:57 as back-up start times, since GitHub can start late). Nothing runs on your laptop:
-1. Reads ~150 feeds and news sitemaps back to the previous edition (26–50 hours): PTI's wire,
+1. Reads about 240 feeds and news sitemaps back to the previous edition (26–50 hours): PTI's wire,
    The Hindu, Indian Express, HT, Mint, Business Standard, ThePrint, The Wire, The Quint, Scroll,
    The News Minute, Frontline, BBC India, courts (LiveLaw, Bar & Bench), fact-checkers (Alt News,
    BOOM, Factly), the RBI, Down To Earth; international (BBC, Al Jazeera, Guardian, NYT, WSJ, Fox,
@@ -30,9 +30,10 @@ Once a day (owner's choice from 2026-11-24). **GitHub Actions makes it, starting
    (Reliance), Fox and the NY Post only corroborate, never lead a story; TOI shows at most 4 items
    per city. Each owner gets a budget per section, sampled across the whole window. Also 18 YouTube news channels for video, read through the YouTube Data API only when YOUTUBE_API_KEY is set (YouTube's robots.txt disallows its channel feeds).
 2. Code groups reports of the same event; **Claude Opus 5.5** (editor) scores each candidate story
-   (consequence, effect on India, newness, public interest) and assigns 2–6 sources from different
-   outlets and leanings. Code then chooses about 68 stories: best scores first, each section within
-   its range, at most two per running story, at least two court or rights stories (one from beyond
+   (consequence, effect on India, newness, and the higher of public interest and reader interest), says
+   what it is about, and assigns 2–6 sources from different
+   outlets and leanings. Code then chooses about 64 stories: best scores first, each section within
+   its range, politics, war, crime and disaster capped (at most two of the four top stories), at most two per running story, at least two court or rights stories (one from beyond
    the big cities), no outlet first on more than ~15%. Unused candidates stand by as reserves for
    stories that turn out too thin. On Sundays the editor runs twice to measure how stable it is.
 3. **Claude Sonnet 5.5** (writer) writes each story in its own words from those sources, with our
@@ -41,9 +42,6 @@ Once a day (owner's choice from 2026-11-24). **GitHub Actions makes it, starting
    stories back for one rewrite (at most 25 a day) when they sound machine-written, talk about
    their sources, copy wording or crowd figures. Stories about Anthropic carry a disclosure.
    The rules are public at /standards/ ("How we work").
-3b. **The under-reported story:** from independent outlets' reports that no mainstream outlet ran,
-   Opus picks at most one (or none), Sonnet writes it and a fact-check compares it with its source.
-   It runs in its own block after the top stories, labelled "Measured Edition analysis".
 4. Picture: the best outlet photo, credited and linked, else a free Wikimedia Commons photo.
 5. Builds the static site and deploys it to your Cloudflare account (Workers, free plan).
 

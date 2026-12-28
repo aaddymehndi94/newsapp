@@ -86,7 +86,14 @@ export function last24Mean(times: string[], values: (number | null)[], nowLocal:
 }
 
 async function getJson<T>(url: string): Promise<T> {
-  const r = await fetchText(url, { accept: "application/json", timeoutMs: 30_000 });
+  // Three tries: with one, the whole panel was missing on 18, 24 and 28 December 2026.
+  let r = await fetchText(url, { accept: "application/json", timeoutMs: 30_000 });
+  for (const wait of [5_000, 20_000]) {
+    if (r.ok) break;
+    log(`weather: ${r.status || r.text.slice(0, 80)} from ${new URL(url).hostname}; trying again`);
+    await new Promise((done) => setTimeout(done, wait));
+    r = await fetchText(url, { accept: "application/json", timeoutMs: 30_000 });
+  }
   if (!r.ok) throw new Error(`${r.status} ${url}`);
   return JSON.parse(r.text) as T;
 }

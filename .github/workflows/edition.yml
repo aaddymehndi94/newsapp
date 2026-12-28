@@ -131,3 +131,9 @@ jobs:
           git commit -m "Consistency check $ed" || exit 0
           git pull --rebase --autostash origin main
           git push
+      # Last, with the edition already live and saved: fail the run when something a reader would
+      # miss is missing (Sensex, Nifty, weather…), so GitHub emails about it. The markets board
+      # emptied in December 2026 and only a log line said so. Costs nothing.
+      - name: Is anything missing?
+        if: ${{ !inputs.test_only && steps.done.outputs.skip != 'true' }}
+        run: node pipeline/health.ts

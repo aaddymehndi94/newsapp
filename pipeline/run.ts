@@ -8,15 +8,13 @@ import { type FeedItem, gatherAll, linkRepublished } from "./feeds.ts";
 import { budgetItems, windowHours } from "./budget.ts";
 import { findCoverage } from "./coverage.ts";
 import { type PageInfo, readPage } from "./enrich.ts";
-import { type Slate, type SlatePick, CITY_SECTIONS, SECTION_IDS, SECTION_NAMES, buildEditorRequest, cleanSlate, planEdition, spreadFirstSources, unalias } from "./editor.ts";
-import { type WrittenStory, buildRevisionRequest, buildWriterRequest, sourceDocs, storyCustomId, storyText } from "./writer.ts";
+import { type Slate, type SlatePick, CITY_SECTIONS, SECTION_IDS, SECTION_NAMES, buildEditorRequest, chooseLeads, cleanSlate, planEdition, spreadFirstSources, unalias } from "./editor.ts";
+import { type WrittenStory, type TextEdit, applyEdits, buildRevisionRequest, buildWriterRequest, sourceDocs, storyCustomId, storyText } from "./writer.ts";
 import { CostMeter, type JsonResult, callJson, runBatch } from "./llm.ts";
 import { ABOUT_ANTHROPIC, DISCLOSURE, findAiTells, findClaimProblems, findCopyProblems, findDateProblems, findNumberProblems, findStockLines, findWeekdayProblems, readingGrade, checkedChart } from "./style.ts";
 import { contextBlock, matchPast, pastStories, wikiLead } from "./context.ts";
 import { fixSlate, pastSourceUrls, strayItems } from "./repeats.ts";
-import { type UnderReported, underReported } from "./underreported.ts";
 import { applyTranslations, isForeign, translateTitles } from "./translate.ts";
-import { type FrontPlan, planFront } from "./frontpage.ts";
 import { type ImageCandidate, type StoryImage, chooseOutletImage, wikimediaImage } from "./images.ts";
 import { type VideoItem, gatherVideos } from "./videos.ts";
 import { gatherPanels } from "./panels/index.ts";
@@ -110,7 +108,7 @@ function previousHeadlines(): string[] {
 /** Running stories of the last week, newest first: "saga-id: latest headline". */
 function recentSagas(): string[] {
   const seen = new Map<string, string>();
-  const files = fs.existsSync(EDITIONS) ? fs.readdirSync(EDITIONS).filter((f) => f.endsWith(".json") && f.slice(0, 10) < date).sort().reverse().slice(0, 7) : [];
+  const files = fs.existsSync(EDITIONS) ? fs.readdirSync(EDITIONS).filter((f) => f.endsWith(".json") && f.replace(/\.json$/, "") < editionId).sort().reverse().slice(0, 7) : [];
   for (const f of files) {
     const ed = readJson<{ stories?: { saga?: string; headline: string }[] }>(path.join(EDITIONS, f));
     for (const st of ed?.stories ?? []) if (st.saga && !seen.has(st.saga)) seen.set(st.saga, st.headline);
@@ -194,6 +192,9 @@ async function main() {
     const chosen = slate.stories;
     log(`sections: ${SECTION_IDS.map((sid) => `${sid} ${chosen.filter((s) => s.section === sid).length}`).join(", ")}`);
     const acc = chosen.filter((s) => s.beat && s.beat !== "other").map((s) => `${s.key} (${s.beat}${s.beyondMetros ? ", beyond metros" : ""})`);
+    const topics = new Map<string, number>();
+    for (const s of chosen) if (!(CITY_SECTIONS as readonly string[]).includes(s.section)) topics.set(s.topic ?? "?", (topics.get(s.topic ?? "?") ?? 0) + 1);
+    log(`topics outside the cities: ${[...topics].sort((a, b) => b[1] - a[1]).map(([t, n]) => `${t} ${n}`).join(", ")}`);
     log(`accountability: ${acc.length ? acc.join(", ") : "none: the floor was not met"}`);
   }
   {
@@ -210,7 +211,7 @@ async function main() {
   if (maxStories) picks = picks.slice(0, maxStories);
   {
     // Repeats of the last week and a second Anthropic story go; reserves take their places.
-    const fixed = fixSlate(picks, (slate.reserves ??= []), items, pastSourceUrls(EDITIONS, date));
+    const fixed = fixSlate(picks, (slate.reserves ??= []), items, pastSourceUrls(EDITIONS, editionId));
     for (const n of fixed.notes) log(`slate: ${n}`);
     picks = fixed.picks;
   }
@@ -303,27 +304,6 @@ async function main() {
   spreadFirstSources(picks, items);
   writeJson(pagesFile, Object.fromEntries(pageCache));
 
-  // 4a. The daily under-reported piece (part 4) runs alongside the writing. Saved, "none" too.
-  const urFile = path.join(WORK, "underreported.json");
-  const urSaved = cached<UnderReported | { none: true }>("underreported.json");
-  const urRun: Promise<UnderReported | undefined> = urSaved
-    ? Promise.resolve("none" in urSaved ? undefined : urSaved)
-    : underReported({
-        library: gathered.library ?? [],
-        picks,
-        items,
-        read: readPage,
-        meter,
-        batch: useBatch,
-        deadline: new Date(Math.max(publishAt.getTime() - 10 * 60e3, Date.now() + 40 * 60e3)),
-        workDir: WORK,
-        editionLabel,
-        pastHeadlines: pastStories(EDITIONS, date).map((s) => s.headline),
-      }).then((r) => {
-        writeJson(urFile, r ?? { none: true });
-        return r;
-      });
-
   // 4. Write
   const storiesDir = path.join(WORK, "stories");
   fs.mkdirSync(storiesDir, { recursive: true });
@@ -344,7 +324,7 @@ async function main() {
     wiki.set(n, (await wikiLead(n).catch(() => undefined)) ?? "");
   });
   writeJson(contextFile, Object.fromEntries(wiki));
-  const past = pastStories(EDITIONS, date);
+  const past = pastStories(EDITIONS, editionId);
   const contextFor = (p: SlatePick) =>
     contextBlock(
       matchPast(p.workingHeadline, past),
@@ -401,28 +381,32 @@ async function main() {
     .sort((a, b) => b.tells.length - a.tells.length);
   const revise = flagged.slice(0, 25);
   if (flagged.length) log(`revising ${revise.length} of ${flagged.length} stories with style or copy problems…`);
-  const revReqs = revise.map(({ p, tells }) => buildRevisionRequest(p, written.get(p.key)!, tells, docsFor(p), editionLabel, contextFor(p)));
-  let revised: Map<string, JsonResult<WrittenStory>>;
+  // Only a problem with a figure, a claim or a date needs the sources again.
+  const needsSources = (tells: string[]) => tells.some((t) => /no source|source's qualifier|relative date|wrong weekday/.test(t));
+  const revReqs = revise.map(({ p, tells }) => buildRevisionRequest(p, written.get(p.key)!, tells, { docs: docsFor(p), context: contextFor(p), withSources: needsSources(tells) }));
+  type Edits = { edits: TextEdit[] };
+  let revised: Map<string, JsonResult<Edits>>;
   if (useBatch && revReqs.length) {
-    revised = await runBatch<WrittenStory>(revReqs, meter, {
+    revised = await runBatch<Edits>(revReqs, meter, {
       deadline: new Date(Math.max(publishAt.getTime() - 5 * 60e3, Date.now() + 30 * 60e3)),
       stateFile: path.join(WORK, "batch-revise.json"),
     });
   } else {
     revised = new Map();
     await mapLimit(revReqs, 4, async (r) => {
-      revised.set(r.customId, await callJson<WrittenStory>(r, meter));
+      revised.set(r.customId, await callJson<Edits>(r, meter));
     });
   }
   for (const [i, { p, tells }] of revise.entries()) {
     const r = revised.get(revReqs[i].customId);
     if (!r?.ok) continue;
-    const left = problems(p, r.data);
-    log(`revised ${p.key}: [${tells.join("; ")}] → [${left.join("; ")}]`);
+    const { story: fixed, applied } = applyEdits(written.get(p.key)!, r.data.edits);
+    const left = problems(p, fixed);
+    log(`revised ${p.key} (${applied} of ${r.data.edits.length} edits applied): [${tells.join("; ")}] → [${left.join("; ")}]`);
     fs.writeFileSync(path.join(storiesDir, `${p.key}.revised`), "");
-    if (left.length <= tells.length) {
-      written.set(p.key, r.data);
-      writeJson(path.join(storiesDir, `${p.key}.json`), r.data);
+    if (applied && left.length <= tells.length && fixed.body.length >= Math.min(3, written.get(p.key)!.body.length)) {
+      written.set(p.key, fixed);
+      writeJson(path.join(storiesDir, `${p.key}.json`), fixed);
     }
   }
 
@@ -474,19 +458,10 @@ async function main() {
   }
   writeJson(imagesFile, Object.fromEntries(images));
 
-  const ur = await urRun;
-  let urImage: StoryImage | undefined;
-  if (ur) {
-    const cands: ImageCandidate[] = [];
-    if (ur.page.ogImage) cands.push({ url: ur.page.ogImage, outlet: ur.item.outlet, sourceUrl: ur.item.link, declaredWidth: ur.page.ogImageWidth, from: "og" });
-    if (ur.item.image) cands.push({ url: ur.item.image, outlet: ur.item.outlet, sourceUrl: ur.item.link, from: "rss" });
-    urImage = (await chooseOutletImage(cands, ur.piece.imageAlt || ur.piece.headline)) ?? (await wikimediaImage(ur.piece.imageQuery, ur.piece.imageAlt || ur.piece.headline));
-  }
-
-  // 7. Data panels (weather, markets, AI & software lists, charts)
+  // 7. Data panels (weather, markets, startup deals, AI & software lists, films)
   let panels = cached<Panels>("panels.json");
   if (!panels) {
-    panels = await gatherPanels({ meter, marketsDir: path.join(ROOT, "data/markets") });
+    panels = await gatherPanels({ meter, marketsDir: path.join(ROOT, "data/markets"), items: [...gathered.items, ...(gathered.library ?? [])], today: date });
     writeJson(path.join(WORK, "panels.json"), panels);
   }
 
@@ -509,6 +484,8 @@ async function main() {
         id,
         key: p.key,
         section: p.section,
+        // What the story is about, so the balance of the paper can be measured.
+        topic: p.topic,
         rank: i + 1,
         lead: p.lead,
         headline: w.headline,
@@ -539,73 +516,18 @@ async function main() {
           .map((x) => ({ outlet: canonicalOutlet(x.outlet), title: x.title, url: x.link, leaning: leaningFor(x.outlet) ?? x.leaning, ...(x.lang ? { lang: x.lang } : {}) })),
         tags: w.tags,
         readingMinutes: Math.max(1, Math.round(words / 220)),
-        special: undefined as { kind: "under-reported"; label: string; basedOn: string[] } | undefined,
-        notChecked: undefined as string | undefined,
       };
     });
-  if (ur) {
-    const w = ur.piece;
-    let id = slugify(w.headline);
-    while (usedSlugs.has(id)) id += "-2";
-    const outlet = canonicalOutlet(ur.item.outlet);
-    stories.push({
-      id,
-      key: "under-reported",
-      section: ur.section,
-      rank: stories.length + 1,
-      lead: false,
-      headline: w.headline,
-      dek: w.dek,
-      summary: w.summary,
-      body: w.body,
-      keyFacts: w.keyFacts,
-      background: w.background,
-      storySoFar: false,
-      saga: undefined,
-      whatNext: w.whatNext,
-      disclosure: undefined,
-      readingGrade: readingGrade(w.body.join(" ")),
-      perspectives: [],
-      dateline: w.dateline,
-      developing: false,
-      image: urImage,
-      chart: undefined,
-      video: undefined,
-      sources: [{ outlet, title: ur.item.title, url: ur.item.link, leaning: leaningFor(ur.item.outlet) ?? ur.item.leaning }],
-      tags: w.tags,
-      readingMinutes: Math.max(1, Math.round(w.body.join(" ").split(/\s+/).length / 220)),
-      special: { kind: "under-reported", label: "Measured Edition analysis", basedOn: [outlet] },
-      notChecked: w.notChecked,
-    });
-  }
-
-  // 8b. The front page, decided with the finished stories in hand: the four leads and "In brief".
-  const slateLead = stories.filter((s) => s.lead).sort((a, b) => a.rank - b.rank).map((s) => s.id);
-  let front = cached<FrontPlan>("front.json");
-  if (!front) {
-    front = await planFront(
-      stories.map((s) => ({
-        id: s.id,
-        section: s.section,
-        headline: s.headline,
-        summary: s.summary,
-        text: [s.headline, s.dek, s.summary, ...s.body, ...s.keyFacts, s.background ?? "", s.whatNext ?? ""].join("\n"),
-        outlets: s.sources.length,
-        special: !!s.special,
-      })),
-      slateLead,
-      editionLabel,
-      meter,
-    );
-    writeJson(path.join(WORK, "front.json"), front);
-  }
-  const lead = front.lead.length ? front.lead : slateLead;
-  for (const s of stories) s.lead = lead.includes(s.id);
+  // The front page opens with four stories, picked by rule from the finished ones (chooseLeads):
+  // since 29 Dec 2026 no more than two of them may be politics, conflict, crime or disaster.
+  const leadKeys = new Set(chooseLeads(picks.filter((p) => written.has(p.key))).map((p) => p.key));
+  for (const s of stories) s.lead = leadKeys.has(s.key);
+  const lead = stories.filter((s) => s.lead).map((s) => s.id);
   const sections = SECTION_IDS.map((sid) => ({
     id: sid,
     name: SECTION_NAMES[sid],
     storyIds: stories.filter((s) => s.section === sid && !s.lead).sort((a, b) => a.rank - b.rank).map((s) => s.id),
-  })).filter((s) => s.storyIds.length > 0 || (s.id === "weather" && panels.weather) || (s.id === "ai-software" && panels.tech) || (s.id === "entertainment" && panels.culture));
+  })).filter((s) => s.storyIds.length > 0 || (s.id === "weather" && panels.weather) || (s.id === "startups" && panels.startups) || (s.id === "ai-software" && panels.tech) || (s.id === "entertainment" && panels.culture));
 
   const edition = {
     id: editionId,
@@ -613,7 +535,6 @@ async function main() {
     slot: slot === "am" ? "morning" : "evening",
     publishedAt: new Date().toISOString(),
     lead,
-    brief: front.brief,
     sections,
     stories: stories.map(({ key: _k, lead: _l, ...rest }) => rest),
     panels,
@@ -623,6 +544,7 @@ async function main() {
       itemsSeen: gathered.stats.itemsSeen,
       pagesRead: okPages,
       costUsd: Math.round(meter.total * 1000) / 1000,
+      costByStage: Object.fromEntries(Object.entries(meter.byStage).map(([k, v]) => [k, Math.round(v * 1000) / 1000])),
       // For the morning check: GitHub shows run logs only to signed-in accounts.
       feedsTried: gathered.stats.feedsTried,
       feedsFailed: (gathered.stats.failed ?? []).map((f) => `${f.id} (${[f.status || "", f.note].filter(Boolean).join(" ")})`),
@@ -635,7 +557,7 @@ async function main() {
   };
   if (stories.length < 15 && !maxStories) throw new Error(`only ${stories.length} stories written — not publishing`);
   writeJson(path.join(EDITIONS, `${editionId}.json`), edition);
-  writeJson(path.join(WORK, "cost.json"), { total: meter.total, byModel: meter.byModel, calls: meter.calls });
+  writeJson(path.join(WORK, "cost.json"), { total: meter.total, byModel: meter.byModel, byStage: meter.byStage, calls: meter.calls });
   log(`edition written: ${stories.length} stories, ${stories.filter((s) => s.image).length} with pictures, ${stories.filter((s) => s.video).length} with video. Cost $${meter.total.toFixed(3)}`);
 
   // 9. Build + deploy

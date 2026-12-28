@@ -1,9 +1,9 @@
 # Measured Edition
 
-A calm, balanced, ad-free news site. Every morning (05:00 IST) it reads ~150 news feeds and
+A calm, balanced, ad-free news site. Every morning (05:00 IST) it reads about 240 news feeds and
 sitemaps (PTI, national and independent Indian outlets, each city's own papers, courts,
 fact-checkers, the RBI and international outlets; each outlet has an owner and a tier, so outlets
-with conflicts only corroborate), has **Claude Opus 5.5** pick a balanced slate of ~40 stories,
+with conflicts only corroborate), has **Claude Opus 5.5** score the day's stories, chooses about 64 by rule (section ranges, and caps on politics, war, crime and disaster),
 has **Claude Sonnet 5.5** write each one from several outlets' reporting, adds a credited picture
 (and a news-channel video where one exists), and publishes a static site to Cloudflare.
 

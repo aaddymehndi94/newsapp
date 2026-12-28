@@ -3,7 +3,7 @@
 import type { Edition, Story } from "../types.ts";
 import type { SiteCtx } from "./layout.ts";
 import { SITE_ORIGIN, cardPath, frontMasthead, page } from "./layout.ts";
-import { culturePanel, marketsPanel, techPanel, weatherPanel } from "./panels.ts";
+import { culturePanel, dealsPanel, marketsPanel, techPanel, weatherPanel } from "./panels.ts";
 import {
   byId,
   cardMeta,
@@ -41,9 +41,7 @@ export function frontLayout(ed: Edition): { lead: Story[]; sections: RenderSecti
   let lead = ed.lead.map((id) => map.get(id)).filter((s): s is Story => Boolean(s) && !isCity(s!.section));
   if (lead.length === 0) lead = ranked.filter((s) => !isCity(s.section)).slice(0, 4);
   lead = lead.slice(0, 5);
-  // The daily under-reported piece gets its own block after the top stories, shown to everyone.
-  const special = ranked.find((s) => s.special && !lead.includes(s));
-  const shown = new Set([...lead, ...(special ? [special] : [])].map((s) => s.id));
+  const shown = new Set(lead.map((s) => s.id));
 
   const sections: RenderSection[] = ed.sections.map((sec) => {
     const stories: Story[] = [];
@@ -81,7 +79,6 @@ export function frontLayout(ed: Edition): { lead: Story[]; sections: RenderSecti
     return i < 0 ? SECTION_ORDER.length : i;
   };
   sections.sort((a, b) => order(a.id) - order(b.id));
-  if (special) sections.unshift({ id: "under-reported", name: "Under-reported", stories: [special] });
   if (more.length) sections.push({ id: "more", name: "More stories", stories: more });
   return { lead, sections: sections.filter((s) => s.stories.length > 0 || panelOf(ed, s.id)) };
 }
@@ -92,9 +89,11 @@ function panelOf(ed: Edition, sectionId: string): { html: () => string; fetchedA
   if (!p) return undefined;
   if (sectionId === "weather" && p.weather?.cities.length) return { html: () => weatherPanel(p.weather!), fetchedAt: p.weather.fetchedAt, first: true };
   if (sectionId === "markets" && p.markets?.quotes.length) return { html: () => marketsPanel(p.markets!), fetchedAt: p.markets.fetchedAt, first: true };
+  if (sectionId === "startups" && p.startups && (p.startups.deals.length || p.startups.programmes.length))
+    return { html: () => dealsPanel(p.startups!), fetchedAt: p.startups.fetchedAt, first: false };
   if (sectionId === "ai-software" && p.tech && (p.tech.repos.length || p.tech.models.length || p.tech.tools.length))
     return { html: () => techPanel(p.tech!), fetchedAt: p.tech.fetchedAt, first: false };
-  if (sectionId === "entertainment" && p.culture && (p.culture.charts.length || p.culture.nowShowing?.length || p.culture.comingSoon?.length))
+  if (sectionId === "entertainment" && p.culture && (p.culture.nowShowing?.length || p.culture.comingSoon?.length))
     return { html: () => culturePanel(p.culture!), fetchedAt: p.culture.fetchedAt, first: false };
   return undefined;
 }
@@ -120,35 +119,6 @@ ${pic(s, ed, "lead", { eager: true })}
 ${cardMeta(s, sectionNameOf(ed, s))}
 </div>
 </article>`;
-}
-
-/**
- * "In brief": the editor's one-line versions of the other stories a skimming reader should not
- * miss. Each line links to its story, which still appears in its own section further down.
- */
-function briefBlock(ed: Edition, shownAbove: Set<string>): string {
-  const map = byId(ed);
-  const lines = (ed.brief ?? []).flatMap((b) => {
-    const s = map.get(b.id);
-    return s && !shownAbove.has(s.id) && !isCity(s.section) && b.line.trim() ? [{ s, line: b.line.trim() }] : [];
-  });
-  if (lines.length < 3) return "";
-  const items = lines
-    .map(
-      ({ s, line }) => `<article class="card brief-item" data-story="${esc(`${ed.id}/${s.id}`)}">
-<p class="brief-line"><a class="stretch" href="${storyPath(ed.id, s.id)}">${esc(line)}</a></p>
-${pic(s, ed, "mini")}
-<p class="meta"><span class="meta-section">${esc(sectionNameOf(ed, s))}</span></p>
-</article>`,
-    )
-    .join("\n");
-  return `<section class="section brief" id="in-brief" aria-labelledby="h-brief">
-<header class="section-head">
-<h2 class="section-title" id="h-brief">In brief</h2>
-<p class="section-count">More of this morning’s news, a line each</p>
-</header>
-<div class="brief-list">${items}</div>
-</section>`;
 }
 
 function featureStory(ed: Edition, s: Story): string {
@@ -221,7 +191,7 @@ function sectionBlock(ed: Edition, sec: RenderSection): string {
   if (sec.groups) return citySection(ed, sec);
   const panel = panelOf(ed, sec.id);
   const stories = sec.stories.length ? storiesBlock(ed, sec) : "";
-  const count = sec.id === "under-reported" ? "A story the big outlets haven’t run" : sec.stories.length ? plural(sec.stories.length, "story", "stories") : panel ? `Updated ${istClock(panel.fetchedAt)}` : "";
+  const count = sec.stories.length ? plural(sec.stories.length, "story", "stories") : panel ? `Updated ${istClock(panel.fetchedAt)}` : "";
   const panelHtml = panel ? panel.html() : "";
   return `<section class="section" id="${esc(sec.id)}" aria-labelledby="h-${esc(sec.id)}">
 <header class="section-head">
@@ -305,7 +275,6 @@ export function renderFront(ed: Edition, ctx: SiteCtx, opts: { root?: boolean } 
 ${top ? leadStory(ed, top) : ""}
 ${subs.length ? `<div class="rows subs">${subs.map((s) => rowStory(ed, s, { withSection: true, eager: true })).join("\n")}</div>` : ""}
 </section>
-${briefBlock(ed, new Set([...lead.map((s) => s.id), ...sections.filter((x) => x.id === "under-reported").flatMap((x) => x.stories.map((s) => s.id))]))}
 ${sections.map((s) => sectionBlock(ed, s)).join("\n")}
 ${colophon(ed, ctx)}
 </div>`;

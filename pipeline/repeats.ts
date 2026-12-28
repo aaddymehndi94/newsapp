@@ -21,9 +21,10 @@ export function normUrl(u: string): string {
   }
 }
 
-/** Addresses of every report our editions credited in the `days` before `date`. */
-export function pastSourceUrls(editionsDir: string, date: string, days = 7): Set<string> {
-  const since = new Date(Date.parse(`${date}T00:00:00Z`) - days * 86400_000).toISOString().slice(0, 10);
+/** Addresses of every report our editions credited in the `days` before `before`: an edition id
+ *  ("2026-12-28-pm", which counts that morning's edition) or a date. */
+export function pastSourceUrls(editionsDir: string, before: string, days = 7): Set<string> {
+  const since = new Date(Date.parse(`${before.slice(0, 10)}T00:00:00Z`) - days * 86400_000).toISOString().slice(0, 10);
   const out = new Set<string>();
   let files: string[] = [];
   try {
@@ -32,8 +33,7 @@ export function pastSourceUrls(editionsDir: string, date: string, days = 7): Set
     return out;
   }
   for (const f of files) {
-    const d = f.slice(0, 10);
-    if (d >= date || d < since) continue;
+    if (f.replace(/\.json$/, "") >= before || f.slice(0, 10) < since) continue;
     try {
       const ed = JSON.parse(fs.readFileSync(path.join(editionsDir, f), "utf8")) as { stories?: { sources?: { url?: string }[] }[] };
       for (const s of ed.stories ?? []) for (const src of s.sources ?? []) if (src.url) out.add(normUrl(src.url));

@@ -1,5 +1,4 @@
-// Entertainment panel: what people are listening to and what's on at the cinema.
-//   Top songs: Apple Music most-played charts (Apple's public marketing-tools RSS).
+// Entertainment panel: what's on at the cinema.
 //   Films: candidates from Wikipedia's "List of <language> films of <year>" release tables
 //   (American, Hindi and the four big South Indian industries), kept only if they were among
 //   English Wikipedia's 1,000 most-read articles on a recent day (Wikimedia pageviews API).
@@ -7,28 +6,8 @@
 //   (YouTube video IDs), or YouTube's search API when YOUTUBE_API_KEY is set. Only /wiki/ pages
 //   are fetched: Wikipedia's robots.txt rules out /w/ and /api/. TMDB is used instead when
 //   TMDB_API_KEY is set; it is not endorsed or certified by TMDB.
-import type { ChartSong, CulturePanel, Movie } from "../../site/types.ts";
+import type { CulturePanel, Movie } from "../../site/types.ts";
 import { decodeEntities, fetchText, log, mapLimit, stripHtml } from "../util.ts";
-
-interface AppleFeed {
-  feed?: { results?: { name: string; artistName: string; url: string; artworkUrl100?: string }[] };
-}
-
-async function chart(cc: string): Promise<ChartSong[]> {
-  const url = `https://rss.applemarketingtools.com/api/v2/${cc}/music/most-played/10/songs.json`;
-  let r = await fetchText(url, { accept: "application/json", timeoutMs: 30_000 });
-  if (!r.ok) r = await fetchText(url, { accept: "application/json", timeoutMs: 30_000 });
-  if (!r.ok) throw new Error(`apple ${cc} ${r.status}`);
-  const j = JSON.parse(r.text) as AppleFeed;
-  return (j.feed?.results ?? []).slice(0, 10).map((s, i) => ({
-    rank: i + 1,
-    title: s.name,
-    artist: s.artistName,
-    url: s.url,
-    // 100px artwork is too soft on phones; Apple serves other sizes from the same path.
-    artwork: s.artworkUrl100?.replace(/\/\d+x\d+bb\.(jpg|png)$/, "/160x160bb.$1"),
-  }));
-}
 
 interface TmdbMovie {
   id: number;
@@ -251,23 +230,16 @@ export async function culturePanel(): Promise<CulturePanel | undefined> {
       return fallback;
     }
   };
-  const [india, us, tmdbNow, tmdbSoon, wiki] = await Promise.all([
-    safe("chart in", chart("in"), []),
-    safe("chart us", chart("us"), []),
+  const [tmdbNow, tmdbSoon, wiki] = await Promise.all([
     safe("now playing", tmdb("now_playing"), []),
     safe("upcoming", tmdb("upcoming"), []),
     safe("wikipedia films", wikiFilms(), { now: [], soon: [] }),
   ]);
   const now = tmdbNow.length ? tmdbNow : wiki.now;
   const soon = tmdbSoon.length ? tmdbSoon : wiki.soon;
-  const charts = [
-    { id: "in", name: "India", songs: india },
-    { id: "us", name: "US", songs: us },
-  ].filter((c) => c.songs.length > 0);
-  if (charts.length === 0 && now.length === 0 && soon.length === 0) return undefined;
+  if (now.length === 0 && soon.length === 0) return undefined;
   return {
     fetchedAt: new Date().toISOString(),
-    charts,
     ...(now.length ? { nowShowing: now } : {}),
     ...(soon.length ? { comingSoon: soon } : {}),
   };

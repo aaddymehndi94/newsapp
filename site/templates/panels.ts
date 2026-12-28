@@ -2,7 +2,7 @@
 // entertainment charts. All values come from the edition JSON (validated by schema.ts) and are
 // escaped on output; links are http(s) only.
 
-import type { ChartSong, CulturePanel, MarketQuote, MarketsPanel, Movie, TechPanel, WeatherCity, WeatherPanel } from "../types.ts";
+import type { CulturePanel, DealItem, MarketQuote, MarketsPanel, Movie, StartupsPanel, TechPanel, WeatherCity, WeatherPanel } from "../types.ts";
 import { dayMonth, esc, istClock, num } from "./helpers.ts";
 
 const EXT = 'target="_blank" rel="noopener noreferrer nofollow"';
@@ -229,18 +229,45 @@ export function techPanel(p: TechPanel): string {
 </div>`;
 }
 
-// ───────────── entertainment ─────────────
+// ───────────── startups ─────────────
 
-function songRow(s: ChartSong, i: number): string {
-  const art = s.artwork
-    ? `<img src="${esc(s.artwork)}" alt="" width="160" height="160" loading="lazy" decoding="async" referrerpolicy="no-referrer">`
-    : "";
-  return `<li class="song${i >= 5 ? " song--more" : ""}">
-<span class="song-rank">${s.rank}</span>
-<span class="song-art">${art}</span>
-<span class="song-text"><a href="${esc(s.url)}" ${EXT}>${esc(s.title)}</a><span class="song-artist">${esc(s.artist)}</span></span>
+const DEAL_KIND: Record<DealItem["kind"], string> = { funding: "Funding", acquisition: "Acquisition", ipo: "IPO", fund: "New fund", shutdown: "Shutdown" };
+/** The same with a name: who led the round, bought the company or set up the fund. */
+const DEAL_BY: Partial<Record<DealItem["kind"], string>> = { funding: "Funding led by", acquisition: "Acquired by", fund: "New fund from" };
+
+function dealRow(d: DealItem): string {
+  const kind = d.by && DEAL_BY[d.kind] ? `${DEAL_BY[d.kind]} ${d.by}` : DEAL_KIND[d.kind];
+  return `<li class="deal">
+<h4><a href="${esc(d.url)}" ${EXT}>${esc(d.company)}</a></h4>
+${d.amount ? `<p class="deal-amount">${esc(d.amount)}</p>` : ""}
+${d.what ? `<p class="deal-what">${esc(d.what)}</p>` : ""}
+<p class="meta"><span>${esc(kind)}</span><span>${esc(d.outlet)}</span></p>
 </li>`;
 }
+
+export function dealsPanel(p: StartupsPanel): string {
+  const parts: string[] = [];
+  if (p.deals.length) parts.push(`<section aria-labelledby="dl-deals"><h3 class="panel-title" id="dl-deals">Deals reported today</h3>
+<ul class="deals">${p.deals.map(dealRow).join("\n")}</ul></section>`);
+  if (p.programmes.length)
+    parts.push(`<section class="openings" aria-labelledby="dl-open"><h3 class="panel-title" id="dl-open">Open to founders</h3>
+<ul class="deals">${p.programmes
+      .map(
+        (x) => `<li class="deal">
+<h4><a href="${esc(x.url)}" ${EXT}>${esc(x.name)}</a></h4>
+<p class="deal-what">${esc(x.what)}</p>
+<p class="meta">${x.deadline ? `<span>Apply by ${esc(x.deadline)}</span>` : ""}<span>${esc(x.outlet)}</span></p>
+</li>`,
+      )
+      .join("\n")}</ul></section>`);
+  if (!parts.length) return "";
+  return `<div class="panel panel--deals">
+${parts.join("\n")}
+<p class="panel-note">Compiled with AI from the outlets named, whose reports are linked. Amounts are as they printed them. Not investment advice.</p>
+</div>`;
+}
+
+// ───────────── entertainment ─────────────
 
 const PLAY = `<svg viewBox="0 0 24 24" width="14" height="14" aria-hidden="true" focusable="false"><path d="M8 5.5v13l10.5-6.5z" fill="currentColor"/></svg>`;
 
@@ -276,17 +303,6 @@ function filmList(ms: Movie[], upcoming: boolean): string {
 
 export function culturePanel(p: CulturePanel): string {
   const parts: string[] = [];
-  if (p.charts.length) {
-    const cols = p.charts
-      .map(
-        (c) => `<section class="chart" aria-labelledby="ch-${esc(c.id)}"><h4 class="chart-name" id="ch-${esc(c.id)}">${esc(c.name)}</h4>
-<ol class="songs">${c.songs.slice(0, 5).map(songRow).join("\n")}</ol>
-${c.songs.length > 5 ? `<details class="songs-more"><summary>Show ${c.songs.length - 5} more</summary><ol class="songs" start="6">${c.songs.slice(5).map((s, i) => songRow(s, i)).join("\n")}</ol></details>` : ""}
-</section>`,
-      )
-      .join("\n");
-    parts.push(`<div class="charts"><h3 class="panel-title">Most played on Apple Music</h3><div class="chart-cols">${cols}</div></div>`);
-  }
   const films: string[] = [];
   if (p.nowShowing?.length) films.push(`<section class="films" aria-labelledby="fl-now"><h3 class="panel-title" id="fl-now">New releases</h3>${filmList(p.nowShowing, false)}</section>`);
   if (p.comingSoon?.length) films.push(`<section class="films" aria-labelledby="fl-soon"><h3 class="panel-title" id="fl-soon">Coming soon</h3>${filmList(p.comingSoon, true)}</section>`);
@@ -301,6 +317,6 @@ ${c.songs.length > 5 ? `<details class="songs-more"><summary>Show ${c.songs.leng
       : "";
   return `<div class="panel panel--culture">
 ${parts.join("\n")}
-<p class="panel-note">Charts from Apple Music, updated daily.${tmdb}</p>
+<p class="panel-note">${tmdb.trim()}</p>
 </div>`;
 }

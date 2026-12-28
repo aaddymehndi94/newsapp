@@ -14,6 +14,7 @@ export const SECTION_IDS = [
   ...CITY_SECTIONS,
   "weather",
   "business",
+  "startups",
   "ai-software",
   "science-tech",
   "health-environment",
@@ -34,7 +35,8 @@ export const SECTION_NAMES: Record<SectionId, string> = {
   mumbai: "Mumbai",
   weather: "Weather",
   business: "Business",
-  "ai-software": "AI & Software",
+  startups: "Startups & Deals",
+  "ai-software": "AI, Software & Robotics",
   "science-tech": "Science & Tech",
   "health-environment": "Health & Environment",
   entertainment: "Entertainment",
@@ -44,11 +46,12 @@ export const SECTION_NAMES: Record<SectionId, string> = {
 /**
  * How many stories each section may carry (part 2: ranges, not quotas). Code fills each section
  * to its minimum with the best-scored candidates, then adds the next best anywhere until the
- * edition reaches TARGET_STORIES, never past a section's maximum.
+ * edition reaches TARGET_STORIES, never past a section's maximum. India and World were 7–11
+ * until 28 Dec 2026 and hit 11 almost every day, which is much of why the paper felt all politics.
  */
 export const RANGES: Record<SectionId, [number, number]> = {
-  india: [7, 11],
-  world: [7, 11],
+  india: [6, 9],
+  world: [6, 8],
   bengaluru: [2, 4],
   chennai: [2, 4],
   delhi: [2, 4],
@@ -56,15 +59,28 @@ export const RANGES: Record<SectionId, [number, number]> = {
   kochi: [2, 4],
   kolkata: [2, 4],
   mumbai: [2, 4],
-  weather: [0, 3],
-  business: [4, 7],
+  weather: [0, 2],
+  business: [4, 6],
+  startups: [3, 7],
   "ai-software": [3, 6],
   "science-tech": [3, 5],
   "health-environment": [2, 4],
-  entertainment: [5, 7],
+  entertainment: [4, 6],
   sports: [3, 5],
 };
-export const TARGET_STORIES = 68;
+export const TARGET_STORIES = 64;
+
+/** What a story is about, whatever section it sits in. */
+export const TOPICS = ["politics", "conflict", "crime", "disaster", "economy", "companies", "technology", "science", "health", "environment", "society", "culture", "sport"] as const;
+export type Topic = (typeof TOPICS)[number];
+/** The four that crowd out everything else when stories are ranked by consequence alone. */
+const HEAVY = new Set<string>(["politics", "conflict", "crime", "disaster"]);
+/**
+ * The most stories one of them may have outside the city sections (about 45 stories). In the 35
+ * editions to 28 Dec 2026, politics and war took 58% of the top twenty and 60% of the leads
+ * (docs/retro/2026-12-28-five-weeks-review.md). In India and World no topic takes more than half.
+ */
+export const TOPIC_CAPS: Partial<Record<Topic, number>> = { politics: 8, conflict: 5, crime: 3, disaster: 3 };
 
 export interface SlatePick {
   key: string;
@@ -77,7 +93,9 @@ export interface SlatePick {
   contested: boolean;
   videoId: string; // "" when none
   /** The editor's rubric, 0–3 each (part 2). Older slates have none. */
-  scores?: { consequence: number; india: number; newness: number; publicInterest: number };
+  scores?: { consequence: number; india: number; newness: number; publicInterest: number; interest?: number };
+  /** Since 29 Dec 2026; older slates have none and are not held to the topic caps. */
+  topic?: Topic;
   /** An exclusive, a court ruling, official data or a regional report that few outlets carry. */
   underCovered?: boolean;
   /** Short id of the running story this belongs to ("" when it stands alone). */
@@ -105,12 +123,13 @@ const SLATE_SCHEMA = {
       items: {
         type: "object",
         additionalProperties: false,
-        required: ["key", "section", "rank", "lead", "workingHeadline", "angle", "itemIds", "contested", "videoId", "scores", "underCovered", "saga", "beat", "beyondMetros", "contextNames"],
+        required: ["key", "section", "rank", "lead", "topic", "workingHeadline", "angle", "itemIds", "contested", "videoId", "scores", "underCovered", "saga", "beat", "beyondMetros", "contextNames"],
         properties: {
           key: { type: "string", description: "short kebab-case id for the event" },
           section: { type: "string", enum: [...SECTION_IDS] },
           rank: { type: "integer", description: "1 = most important story of the edition" },
           lead: { type: "boolean" },
+          topic: { type: "string", enum: [...TOPICS] },
           workingHeadline: { type: "string" },
           angle: { type: "string", description: "one sentence telling the writer what the story is and what is new" },
           itemIds: { type: "array", items: { type: "string" } },
@@ -119,12 +138,13 @@ const SLATE_SCHEMA = {
           scores: {
             type: "object",
             additionalProperties: false,
-            required: ["consequence", "india", "newness", "publicInterest"],
+            required: ["consequence", "india", "newness", "publicInterest", "interest"],
             properties: {
               consequence: { type: "integer", description: "0-3: how many people, how much is at stake" },
               india: { type: "integer", description: "0-3: effect on India and readers in India" },
               newness: { type: "integer", description: "0-3: a real development, not a restatement" },
               publicInterest: { type: "integer", description: "0-3: accountability, rights, safety, public money" },
+              interest: { type: "integer", description: "0-3: teaches the reader something, is useful to them, or is worth telling a friend" },
             },
           },
           underCovered: { type: "boolean" },
@@ -142,10 +162,12 @@ const EDITOR_SYSTEM = `You are the editor-in-chief of Measured Edition, a non-pa
 
 How to choose
 - The items come grouped into events: code has put together reports whose headlines share key words, and each group shows how many outlets and owners carry it. Check the grouping: join reports it left apart, and split a group that mixes two events. One story = one event.
-- Judge importance the way a serious national newspaper would: consequences for many people, significance for India and the world, genuinely new developments. Prefer hard news in every section except entertainment. Everywhere, skip horoscopes, shopping deals, product promotions, listicles, explainers with no news peg, opinion columns, sponsored posts, "how to watch" pieces, and trivial viral stories. Outside the entertainment section, also skip celebrity gossip and entertainment fluff.
-- Score every story you return, 0 to 3 on each: consequence (how many people, how much is at stake), india (its effect on India and on readers in India), newness (a real development today, not a restatement or a reaction to a reaction), publicInterest (accountability of power, rights, safety, public money). Score honestly: code ranks the edition by these scores, so a low score keeps a story out. Within entertainment and sports, score against that section's own news, not against wars and budgets.
+- Judge importance the way a serious national newspaper would: consequences for many people, significance for India and the world, genuinely new developments. Reported news comes first, but news is wider than government, war and crime: a discovery, a company bought, a school reform, a new train line, a robot at work, a record broken are news too. Everywhere, skip horoscopes, shopping deals, product promotions, listicles, explainers with no news peg, opinion columns, sponsored posts, "how to watch" pieces, and trivial viral stories. Outside the entertainment section, also skip celebrity gossip and entertainment fluff.
+- Score every story you return, 0 to 3 on each: consequence (how many people, how much is at stake), india (its effect on India and on readers in India), newness (a real development today, not a restatement or a reaction to a reaction), publicInterest (accountability of power, rights, safety, public money), interest (it teaches the reader something, is useful in their work or life, or is worth telling a friend). Code counts the higher of publicInterest and interest, so a fine science or business story can stand beside a court ruling. Score honestly: code ranks the edition by these scores, so a low score keeps a story out. In every section except india and world, score against that section's own news, not against wars and budgets.
+- topic: what the story is about, whatever its section. politics (parties, elections, parliament, government orders and statements, courts ruling on them, religious and identity disputes), conflict (war, armies, diplomacy, terrorism), crime (policing, arrests, trials of individuals), disaster (accidents, fires, floods, deaths), economy (growth, prices, jobs, trade, budgets, markets), companies (firms, startups, deals), technology, science, health, environment, society (education, work, housing, transport, faith and daily life, people), culture (film, music, books, arts, heritage), sport.
+- Range: readers told us the paper is too political. Code keeps at most ${TOPIC_CAPS.politics} politics, ${TOPIC_CAPS.conflict} conflict, ${TOPIC_CAPS.crime} crime and ${TOPIC_CAPS.disaster} disaster stories outside the city sections, and no topic may take more than half of india or world. So return only the politics and conflict stories that change something (a law passed, a government fallen, a ceasefire, an order with wide effect), not statements, rows, visits and reactions, and look hard in the india and world items for the economy, society, science, health, environment and culture stories: at least five of your india candidates and five of your world candidates must be about something other than politics, conflict, crime and disaster.
 - How many outlets carry an event is evidence, not a verdict. A court ruling, official data, an exclusive or a regional report carried by one or two careful outlets can matter more than a celebrity saga every outlet repeats: mark such stories underCovered.
-- Return candidates for every section, best first: at least the section's minimum when the news supports it, and up to its maximum plus two reserves. Code then fills each section to its minimum and adds the best remaining stories up to about ${TARGET_STORIES} in all. Ranges (minimum–maximum): ${Object.entries(RANGES)
+- Return candidates for every section, best first: at least the section's minimum when the news supports it, and up to its maximum plus one reserve. Code then fills each section to its minimum and adds the best remaining stories up to about ${TARGET_STORIES} in all. Ranges (minimum–maximum): ${Object.entries(RANGES)
   .map(([k, [lo, hi]]) => `${k} ${lo}–${hi}`)
   .join(", ")}. Fewer is fine when a section's news is thin; never pad with filler.
 - saga: a running story (a war, a long court case, an election campaign, a company saga) gets a short kebab-case id, the same id for every story from it; code keeps at most two stories per saga, so pick that saga's two most important developments. "" for a story that stands alone.
@@ -155,14 +177,15 @@ How to choose
   * world: international news, including events abroad that involve India.
   * city sections (bengaluru, chennai, delhi, hyderabad, kochi, kolkata, mumbai): each city's own news and its state's where it touches the city — civic issues, transport, water, housing, local government and politics, the city's economy and jobs, its schools and hospitals. Each reader sees only their own city, so pick what that city's residents most need to know. Avoid minor crime items unless they matter to the city. A city story of national importance belongs in india instead. Use the city's own feeds first; fewer stories is fine on a quiet day.
   * weather: real weather news — IMD warnings, monsoon, cyclones, heat and cold waves, fog, floods and heavy rain in India (the seven cities' weather included), and major storms, floods or heatwaves abroad. Skip routine "weather today" filler; fewer stories (even none) is fine when nothing notable is happening. A page of forecasts already sits in this section.
-  * business: economy, markets, companies, jobs, trade — India first, plus major global business news.
-  * ai-software: AI models and labs, AI policy, safety and lawsuits, major software releases, developer tools and open source, big tech's AI moves, and India's AI and software industry. Pick what someone who wants to keep up with AI and software should know today; explain-the-trend pieces only with a news peg.
+  * business: economy, markets, large companies, jobs, trade, personal finance — India first, plus major global business news. Not only government policy and state banks: what companies did matters here.
+  * startups: for a reader who is or wants to be a founder. Indian startups first: funding rounds, acquisitions and mergers, startup IPOs, shutdowns and layoffs, results that show how a business works, new funds, regulation that changes what startups can do, and new programmes they could apply to (accelerators, grants, government schemes, challenges, with the deadline). Add the few foreign rounds, acquisitions and launches a founder in India would want to know about. A round with something to learn (a new market, an unusual business, a big investor's bet) beats a bigger round with nothing to say; tiny rounds with only a press release can be left out, since a list of the day's deals sits beside these stories. Skip founder profiles, listicles, sponsored stories and advice columns.
+  * ai-software: AI models and labs, AI policy, safety and lawsuits, major software releases, developer tools and open source, big tech's AI moves, India's AI and software industry, and robotics (humanoids, warehouse and farm robots, drones, self-driving vehicles, robot makers and research): include a robotics story whenever there is real news. Pick what someone who wants to keep up with AI and software should know today; explain-the-trend pieces only with a news peg.
   * science-tech: research, space, gadgets and consumer technology, telecom and the internet (AI and software stories go to ai-software).
   * health-environment: public health, medicine, climate, pollution, wildlife, disasters' environmental side.
   * entertainment: the paper's Page 3 — Bollywood, Hollywood and South Indian cinema (including Kannada), OTT and TV, music (new albums and songs, charts, tours), awards (Oscars, Emmys, Grammys, Filmfare and others), fashion, and the celebrity news people are talking about. Fun is welcome here. Mix Indian and international. Skip anything cruel, invasive or sexualised about people's private lives, rumours that no outlet stands behind, and paid promotions.
   * sports: results and major developments; cricket plus at least one other sport (football, tennis, chess, F1, hockey, badminton, athletics…). Results over previews.
 - Balance: across the edition, Indian politics must not be one-sided — cover government actions and decisions, opposition activity and criticism, and courts on their merits. Keep the world section global (not only US/UK); include Asia, the Middle East, Africa, Latin America and Europe when there is real news.
-- Lead: mark 4 stories as lead — the most important overall, normally a mix of India and world. Never a city-section story: city stories are shown only to that city's readers. Rank all stories 1..N by importance across the whole edition.
+- Lead: mark 8 stories as lead candidates, the ones worth opening the paper with: about half on politics, conflict, crime or disaster, the rest on anything else (the economy, science, a company, health, technology, sport, culture). Code takes four of them: at most two on those four topics, and no topic twice. Never a city-section story: city stories are shown only to that city's readers. Rank all stories 1..N by importance across the whole edition.
 - Freshness: the previous edition's headlines are listed. Do not repeat a story unless there is a material new development; if you do, make the angle about what is new.
 
 Assigning sources (itemIds)
@@ -194,7 +217,7 @@ const NO_PAGES = new Set(SOURCES.filter((s) => s.fetchPages === false).map((s) =
 const LEAN: Record<string, string> = { left: "L", "centre-left": "CL", centre: "C", "centre-right": "CR", right: "R" };
 
 /** Order of the event listing's sections: the paper's own order, then anything else. */
-const HOME_ORDER = ["india", "world", ...CITY_SECTIONS, "business", "ai", "tech", "science", "health", "environment", "entertainment", "sports", "general"];
+const HOME_ORDER = ["india", "world", ...CITY_SECTIONS, "business", "startups", "ai", "tech", "science", "health", "environment", "entertainment", "sports", "general"];
 
 /**
  * The editor's menu: a legend of feeds (f-codes carrying outlet, leaning, tier and owner once),
@@ -253,7 +276,7 @@ export function buildEditorRequest(opts: {
   editionLabel: string;
 }): { req: JsonRequest; aliases: Map<string, string> } {
   const listing = formatItems(opts.items);
-  const user = `Edition: ${opts.editionLabel} (India Standard Time).
+  const user = `Edition: ${opts.editionLabel} (India Standard Time).${/evening/.test(opts.editionLabel) ? "\nThis is a special second edition: its readers have this morning's, whose headlines are below. Choose what happened or was reported since then, and lead with it." : ""}
 
 PREVIOUS EDITION HEADLINES
 ${opts.previousHeadlines.length ? opts.previousHeadlines.map((h) => `- ${h}`).join("\n") : "(none)"}
@@ -322,23 +345,46 @@ export function cleanSlate(slate: Slate, items: Map<string, FeedItem>, videoIds:
   }
   stories.forEach((s, i) => (s.rank = i + 1));
   spreadFirstSources(stories, items);
-  // Exactly up to 4 leads, falling back to top-ranked stories. City stories are shown only to
-  // that city's readers, so they never lead the edition.
-  const canLead = (s: SlatePick) => !(CITY_SECTIONS as readonly string[]).includes(s.section);
-  const leads = stories.filter((s) => s.lead && canLead(s)).slice(0, 4);
-  if (leads.length < 4) for (const s of stories) if (!leads.includes(s) && canLead(s) && leads.length < 4) leads.push(s);
+  const leads = chooseLeads(stories);
   for (const s of stories) s.lead = leads.includes(s);
   return { stories, reserves };
 }
 
-export const scoreOf = (s: SlatePick) => (s.scores ? s.scores.consequence + s.scores.india + s.scores.newness + s.scores.publicInterest : 0);
+const isCityStory = (s: Pick<SlatePick, "section">) => (CITY_SECTIONS as readonly string[]).includes(s.section);
+
+/**
+ * The four stories the front page opens with, best first, from stories in rank order: the
+ * editor's candidates before any others, at most two on politics, conflict, crime or disaster, no
+ * topic twice. The rules give way in turn only when there aren't four without breaking them.
+ * City stories are shown only to that city's readers, so they never lead.
+ */
+export function chooseLeads<T extends Pick<SlatePick, "section" | "lead" | "topic">>(stories: T[]): T[] {
+  const can = stories.filter((s) => !isCityStory(s));
+  const marked = can.filter((s) => s.lead);
+  const rest = can.filter((s) => !s.lead);
+  const out: T[] = [];
+  const heavy = () => out.filter((s) => HEAVY.has(s.topic ?? "")).length;
+  const fresh = (s: T) => !s.topic || !out.some((x) => x.topic === s.topic);
+  const light = (s: T) => !HEAVY.has(s.topic ?? "") || heavy() < 2;
+  const take = (list: T[], ok: (s: T) => boolean) => {
+    for (const s of list) if (out.length < 4 && !out.includes(s) && ok(s)) out.push(s);
+  };
+  take(marked, (s) => light(s) && fresh(s));
+  take(marked, light);
+  take(rest, (s) => light(s) && fresh(s));
+  take([...marked, ...rest], () => true);
+  return out.sort((a, b) => stories.indexOf(a) - stories.indexOf(b));
+}
+
+export const scoreOf = (s: SlatePick) => (s.scores ? s.scores.consequence + s.scores.india + s.scores.newness + Math.max(s.scores.publicInterest, s.scores.interest ?? 0) : 0);
 const ACCOUNTABILITY = new Set(["court", "rights"]);
 
 /**
  * Chooses the edition from scored candidates (already cleaned): best first by score, then by how
  * many owners carry it, then the editor's rank. At most two stories per saga. Each section gets
  * its minimum, then the best remaining stories go in until TARGET_STORIES, never past a
- * section's maximum. Then the accountability floor: two court or rights stories (one from beyond
+ * section's maximum and never past a topic's cap (an edition may end shorter than the target
+ * rather than fill up with politics). Then the accountability floor: two court or rights stories (one from beyond
  * the metros) and every press-freedom story, swapped in for a section's weakest when needed.
  */
 export function selectStories(cands: SlatePick[], items: Map<string, FeedItem>): { stories: SlatePick[]; reserves: SlatePick[] } {
@@ -352,8 +398,17 @@ export function selectStories(cands: SlatePick[], items: Map<string, FeedItem>):
   });
   const chosen = new Set<SlatePick>();
   const inSection = (sec: string) => [...chosen].filter((s) => s.section === sec).length;
-  for (const s of pool) if (inSection(s.section) < RANGES[s.section][0]) chosen.add(s);
-  for (const s of pool) if (chosen.size < TARGET_STORIES && !chosen.has(s) && inSection(s.section) < RANGES[s.section][1]) chosen.add(s);
+  /** Room for one more story on its topic: across the paper, and in India or World. */
+  const topicRoom = (s: SlatePick) => {
+    if (!s.topic || isCityStory(s)) return true;
+    const same = [...chosen].filter((x) => x.topic === s.topic && !isCityStory(x));
+    if (same.length >= (TOPIC_CAPS[s.topic] ?? Infinity)) return false;
+    return !["india", "world"].includes(s.section) || same.filter((x) => x.section === s.section).length < Math.ceil(RANGES[s.section][1] / 2);
+  };
+  for (const s of pool) if (inSection(s.section) < RANGES[s.section][0] && topicRoom(s)) chosen.add(s);
+  for (const s of pool) if (chosen.size < TARGET_STORIES && !chosen.has(s) && inSection(s.section) < RANGES[s.section][1] && topicRoom(s)) chosen.add(s);
+  // A section still short has nothing else to offer: its minimum beats the caps.
+  for (const s of pool) if (!chosen.has(s) && inSection(s.section) < RANGES[s.section][0]) chosen.add(s);
 
   // Accountability floor: promote the best unchosen story that meets a need, in place of its
   // section's weakest story that isn't itself one of these, when the section is full.
@@ -362,7 +417,7 @@ export function selectStories(cands: SlatePick[], items: Map<string, FeedItem>):
     const s = pool.find((x) => !chosen.has(x) && need(x));
     if (!s) return false;
     if (inSection(s.section) >= RANGES[s.section][1]) {
-      const weakest = [...chosen].filter((x) => x.section === s.section && !isAcc(x)).sort((a, b) => scoreOf(a) - scoreOf(b))[0];
+      const weakest = [...chosen].filter((x) => x.section === s.section && !isAcc(x)).sort((a, b) => Number(b.topic === s.topic) - Number(a.topic === s.topic) || scoreOf(a) - scoreOf(b))[0];
       if (!weakest) return false;
       chosen.delete(weakest);
     }

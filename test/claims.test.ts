@@ -104,3 +104,20 @@ test("a chart is kept only when every value is a figure the sources print", () =
   assert.equal(checkedChart({ ...chart, points: chart.points.slice(0, 2) }, given), undefined);
   assert.equal(checkedChart({ ...chart, title: "" }, given), undefined);
 });
+
+test("an evening edition counts that morning's reports as already run; a morning one doesn't count its own", async () => {
+  const fs = await import("node:fs");
+  const os = await import("node:os");
+  const path = await import("node:path");
+  const { pastSourceUrls } = await import("../pipeline/repeats.ts");
+  const { pastStories } = await import("../pipeline/context.ts");
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "editions-"));
+  const save = (id: string, url: string) => fs.writeFileSync(path.join(dir, `${id}.json`), JSON.stringify({ stories: [{ headline: id, sources: [{ url }] }] }));
+  save("2026-12-27-am", "https://a.in/yesterday");
+  save("2026-12-28-am", "https://a.in/morning");
+  save("2026-12-28-pm", "https://a.in/evening");
+  assert.deepEqual([...pastSourceUrls(dir, "2026-12-28-pm")].sort(), ["a.in/morning", "a.in/yesterday"]);
+  assert.deepEqual([...pastSourceUrls(dir, "2026-12-28-am")], ["a.in/yesterday"]);
+  assert.deepEqual(pastStories(dir, "2026-12-29-am").map((s) => s.headline), ["2026-12-28-pm", "2026-12-28-am", "2026-12-27-am"]);
+  fs.rmSync(dir, { recursive: true });
+});

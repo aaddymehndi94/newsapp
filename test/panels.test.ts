@@ -83,17 +83,35 @@ test("panel schema drops bad rows and unsafe links instead of failing", () => {
   assert.equal(p.markets, undefined);
 });
 
-test("Google Finance pages yield the live value plus daily closes", async () => {
-  const { parseGoogleFinance } = await import("../pipeline/panels/markets.ts");
-  const html =
-    `<script>AF_initDataCallback({key: 'ds:2', data:[[[["/m/x",["SENSEX","INDEXBOM"],"BSE SENSEX",1,null,[82435.99,-1483.7,-1.77,2,2,2],null,83919.71,null,null,null,[1795428146],"Asia/Calcutta",19800]]]]});</script>` +
-    `<script>AF_initDataCallback({key: 'ds:11', data:[[[["SENSEX","INDEXBOM"],null,[[[1],[` +
-    Array.from({ length: 12 }, (_, i) => `[[2026,11,${i + 1},16,null,null,null,[19800]],[${80000 + i},0,0]]`).join(",") +
-    `]]]]]]});</script>`;
-  const h = parseGoogleFinance(html, "SENSEX", "INDEXBOM");
-  assert.equal(h.length, 13);
-  assert.deepEqual(h.at(-1), { date: "2026-11-23", value: 82435.99 });
-  assert.deepEqual(h[0], { date: "2026-11-01", value: 80000 });
+test("index sources: Screener's closes, a broker's sentence, CNBC's quote and FRED's CSV", async () => {
+  const { parseScreener, parseBroker, parseCnbc, parseFred } = await import("../pipeline/panels/markets.ts");
+  const s = JSON.stringify({ datasets: [{ metric: "Volume", values: [["2026-12-24", 0]] }, { metric: "Price", values: [["2026-12-24", "82179.20"], ["2026-12-28", "82519.08"], ["bad", "x"]] }] });
+  assert.deepEqual(parseScreener(s), [{ date: "2026-12-24", value: 82179.2 }, { date: "2026-12-28", value: 82519.08 }]);
+  assert.deepEqual(parseScreener("<html>Verifying...</html>"), []);
+  const up = "<p>As on 28 Dec 2026, the <b>BSE SENSEX</b> is trading at ₹82,519.08, up by 0.41% from the previous close of ₹82,179.20. The index</p>";
+  assert.deepEqual(parseBroker(up, "BSE SENSEX"), { date: "2026-12-28", value: 82519.08, prevClose: 82179.2 });
+  assert.equal(parseBroker(up, "Nifty 50"), undefined);
+  const c = `{"change":"-52.49","last":"7,430.93","last_time":"2026-12-24","previous_day_closing":"7,430.93"}`;
+  assert.deepEqual(parseCnbc(c), { date: "2026-12-24", value: 7430.93, prevClose: 7430.93 + 52.49 });
+  assert.deepEqual(parseFred("observation_date,SP500\n2026-12-23,7378.44\n2026-12-25,\n"), [{ date: "2026-12-23", value: 7378.44 }]);
+});
+
+test("an index falls through to its next source when one blocks us, goes stale or changes its page", async () => {
+  const { readIndex } = await import("../pipeline/panels/markets.ts");
+  const src = (source: string, pts: { date: string; value: number }[], prevClose?: number) => ({ source, url: source, read: () => ({ points: pts, prevClose }) });
+  const get = async (url: string) => (url === "blocked" ? { ok: false, status: 403, text: "" } : { ok: true, status: 200, text: "x" });
+  const today = "2026-12-29";
+  const old = src("old", [{ date: "2026-12-14", value: 84602 }]);
+  const good = src("good", [{ date: "2026-12-28", value: 82519 }], 82179);
+  const stored = { sensex: { "2026-12-15": 84459 } };
+  const q = await readIndex({ id: "sensex", name: "Sensex", sources: [src("blocked", [{ date: "2026-12-28", value: 1 }]), src("changed", []), old, good] }, stored, today, get);
+  assert.equal(q?.source, "good");
+  assert.equal(q?.asOf, "2026-12-28");
+  assert.equal(q?.change, 340); // from the page's own previous close, not our 15 December value
+  // Everything down: the stored closes still give a dated value.
+  const down = await readIndex({ id: "sensex", name: "Sensex", sources: [src("blocked", [])] }, stored, today, get);
+  assert.equal(down?.value, 82519);
+  assert.equal(down?.asOf, "2026-12-28");
 });
 
 test("Wikipedia film tables carry month and day down the rows and skip red links", async () => {

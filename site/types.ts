@@ -17,6 +17,7 @@ export type SectionId =
   | "mumbai"
   | "weather"
   | "markets"
+  | "startups"
   | "ai-software"
   | "entertainment";
 
@@ -70,6 +71,8 @@ export interface Perspective {
 export interface Story {
   id: string;
   section: SectionId;
+  /** What it is about, whatever its section (pipeline/editor.ts, TOPICS; since 29 Dec 2026). */
+  topic?: string;
   rank: number;
   headline: string;
   dek: string;
@@ -87,7 +90,7 @@ export interface Story {
   /** A note shown on stories about Anthropic, which makes the AI that writes this site. */
   disclosure?: string;
   readingGrade?: number;
-  /** The daily under-reported piece: an analysis built on one outlet's reporting. */
+  /** Older stories only (24 Nov to 28 Dec 2026). The under-reported piece: an analysis built on one outlet's reporting. */
   special?: { kind: "under-reported"; label: string; basedOn: string[] };
   /** The under-reported piece: what we could not check ourselves. */
   notChecked?: string;
@@ -124,12 +127,10 @@ export interface Edition {
   slot: "morning" | "evening";
   publishedAt: string;
   lead: string[];
-  /** "In brief": one plain line each for the stories a skimming reader should not miss (since 8 Dec 2026). */
-  brief?: { id: string; line: string }[];
   sections: EditionSection[];
   stories: Story[];
-  stats: { feedsScanned: number; itemsSeen: number; pagesRead: number; costUsd: number; feedsTried?: number; feedsFailed?: string[]; windowHours?: number; coverageAdded?: Record<string, string[]>; translated?: number; languageCredits?: number };
-  /** Data panels (weather, markets, tech lists, charts) shown inside their sections. */
+  stats: { feedsScanned: number; itemsSeen: number; pagesRead: number; costUsd: number; costByStage?: Record<string, number>; feedsTried?: number; feedsFailed?: string[]; windowHours?: number; coverageAdded?: Record<string, string[]>; translated?: number; languageCredits?: number };
+  /** Data panels (weather, markets, deals, tech lists, films) shown inside their sections. */
   panels?: Panels;
   /** Fixtures only (not part of the pipeline contract): marks invented sample content. */
   fixture?: boolean;
@@ -239,14 +240,6 @@ export interface TechPanel {
   tools: ToolItem[];
 }
 
-export interface ChartSong {
-  rank: number;
-  title: string;
-  artist: string;
-  url: string;
-  artwork?: string;
-}
-
 export interface Movie {
   /** YouTube video ID of the trailer. */
   trailer?: string;
@@ -257,9 +250,34 @@ export interface Movie {
   language?: string;
 }
 
+export interface DealItem {
+  company: string;
+  kind: "funding" | "acquisition" | "ipo" | "fund" | "shutdown";
+  /** As the report prints it. */
+  amount?: string;
+  what: string;
+  /** Lead investor, or the buyer. */
+  by?: string;
+  url: string;
+  outlet: string;
+}
+
+export interface ProgrammeItem {
+  name: string;
+  what: string;
+  deadline?: string;
+  url: string;
+  outlet: string;
+}
+
+export interface StartupsPanel {
+  fetchedAt: string;
+  deals: DealItem[];
+  programmes: ProgrammeItem[];
+}
+
 export interface CulturePanel {
   fetchedAt: string;
-  charts: { id: string; name: string; songs: ChartSong[] }[];
   nowShowing?: Movie[];
   comingSoon?: Movie[];
 }
@@ -267,6 +285,7 @@ export interface CulturePanel {
 export interface Panels {
   weather?: WeatherPanel;
   markets?: MarketsPanel;
+  startups?: StartupsPanel;
   tech?: TechPanel;
   culture?: CulturePanel;
 }

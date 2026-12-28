@@ -1,7 +1,7 @@
 import { Readability } from "@mozilla/readability";
 import { parseHTML } from "linkedom";
 import { allowedByRobots } from "./robots.ts";
-import { UA, fetchText, log } from "./util.ts";
+import { UA, decodeEntities, fetchText, log, stripHtml } from "./util.ts";
 
 export interface PageInfo {
   ok: boolean;
@@ -27,6 +27,34 @@ function meta(doc: Document, ...names: string[]): string | undefined {
     if (c) return c;
   }
   return undefined;
+}
+
+/**
+ * The article text a page publishes for machines in its schema.org data, for pages whose layout
+ * defeats Readability (The Wire, Kannada Prabha, Daily Thanthi). Not used when the page says the
+ * article is for subscribers (isAccessibleForFree false): that text is behind a paywall.
+ */
+export function structuredText(doc: Document): string | undefined {
+  let best = "";
+  let paid = false;
+  const visit = (x: unknown): void => {
+    if (Array.isArray(x)) return x.forEach(visit);
+    if (!x || typeof x !== "object") return;
+    const o = x as Record<string, unknown>;
+    if (/^false$/i.test(String(o.isAccessibleForFree ?? ""))) paid = true;
+    if (typeof o.articleBody === "string" && o.articleBody.length > best.length) best = o.articleBody;
+    Object.values(o).forEach(visit);
+  };
+  for (const s of doc.querySelectorAll('script[type="application/ld+json"]')) {
+    try {
+      // Some sites leave raw line breaks inside strings, which JSON doesn't allow.
+      visit(JSON.parse((s.textContent ?? "").replace(/[\u0000-\u001f]+/g, " ")));
+    } catch {
+      /* not valid JSON: ignore this block */
+    }
+  }
+  if (paid || !best) return undefined;
+  return stripHtml(decodeEntities(best)).trim() || undefined;
 }
 
 export async function readPage(url: string): Promise<PageInfo> {
@@ -57,12 +85,14 @@ export async function readPage(url: string): Promise<PageInfo> {
         .slice(0, 600) || undefined;
     const description = meta(doc, "og:description", "description");
     let text: string | undefined;
+    const structured = structuredText(doc); // read first: Readability takes the page apart
     try {
       const art = new Readability(doc, { charThreshold: 400 }).parse();
       text = art?.textContent?.replace(/[ \t]+/g, " ").replace(/\n\s*\n+/g, "\n\n").trim();
     } catch {
       /* readability failed; keep description only */
     }
+    if ((text?.length ?? 0) < 800 && (structured?.length ?? 0) > (text?.length ?? 0)) text = structured;
     if (text && text.length > 14_000) text = text.slice(0, 14_000) + " …";
     return { ok: true, status: r.status, ogImage, ogImageWidth, ogImageAlt, imageCredits, noImagePreview, description, text };
   } catch (e) {
