@@ -209,11 +209,22 @@ export function keepReading(ed: Edition, s: Story): { next: Story[]; more: Story
   return { next, more };
 }
 
+/**
+ * Passing a story on. A plain WhatsApp link, which works without scripts and tells nobody anything
+ * until it is tapped, and a button for the phone's own share menu, shown by site.js where there is one.
+ */
+function shareRow(ed: Edition, s: Story, ctx: SiteCtx): string {
+  if (ctx.sample) return "";
+  const url = `${SITE_ORIGIN}${storyPath(ed.id, s.id)}`;
+  return `<p class="share-row"><a class="btn" href="https://wa.me/?text=${encodeURIComponent(`${s.headline}\n${url}`)}" ${EXTERNAL}>Send on WhatsApp</a><button class="btn" type="button" data-share="${esc(url)}" data-share-title="${esc(s.headline)}" hidden>Share</button></p>`;
+}
+
 export function renderArticle(ed: Edition, s: Story, ctx: SiteCtx): string {
   const sec = sectionName(ed, s.section);
+  const sectionPage = ctx.sectionPages?.find((x) => x.id === s.section);
   const { next, more } = keepReading(ed, s);
   const metaParts = [
-    `<span class="meta-section">${esc(sec)}</span>`,
+    sectionPage ? `<a class="meta-section" href="${esc(sectionPage.path)}">${esc(sec)}</a>` : `<span class="meta-section">${esc(sec)}</span>`,
     s.special ? `<span class="meta-special">${esc(s.special.label)}</span>` : "",
     s.developing ? `<span class="developing"><i class="dot" aria-hidden="true"></i>Developing</span>` : "",
     has(s.dateline) && placeName(s.dateline).toLowerCase() !== sec.toLowerCase() ? `<span class="place">${esc(placeName(s.dateline))}</span>` : "",
@@ -243,6 +254,7 @@ ${video(s)}
 ${context(s)}
 ${framing(s)}
 ${sources(s)}
+${shareRow(ed, s, ctx)}
 </div>
 </article>
 <aside class="keep-reading" aria-label="Keep reading">
@@ -268,6 +280,19 @@ ${more.length ? `<section class="kr-block"><h2 class="kr-title">Also in this edi
       published: ed.publishedAt,
       modified,
       section: sec,
+      ...(sectionPage
+        ? {
+            breadcrumb: {
+              "@context": "https://schema.org",
+              "@type": "BreadcrumbList",
+              itemListElement: [
+                { "@type": "ListItem", position: 1, name: "Measured Edition", item: `${SITE_ORIGIN}/` },
+                { "@type": "ListItem", position: 2, name: sec, item: `${SITE_ORIGIN}${sectionPage.path}` },
+                { "@type": "ListItem", position: 3, name: s.headline },
+              ],
+            },
+          }
+        : {}),
       jsonLd: {
         "@context": "https://schema.org",
         "@type": "NewsArticle",

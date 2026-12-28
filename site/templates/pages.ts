@@ -128,9 +128,10 @@ export function renderPrivacy(ctx: SiteCtx): string {
         ],
       },
       {
-        heading: "Pictures and videos",
+        heading: "Pictures, videos and sharing",
         paras: [
           "Story pictures load from the outlets that published them, so those outlets’ servers see a request from your browser, as they would if you visited them; we tell your browser not to send them which page you were reading. A video loads from YouTube only when you press play, from YouTube’s no-cookie address; after that, Google’s privacy policy applies.",
+          "The “Send on WhatsApp” and “Share” buttons on a story are plain links: nothing is loaded from WhatsApp or anyone else, and nothing is sent, until you tap one.",
         ],
       },
       {

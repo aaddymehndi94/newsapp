@@ -13,9 +13,10 @@ import { fileURLToPath } from "node:url";
 import { parseEdition } from "./schema.ts";
 import { renderArticle } from "./templates/article.ts";
 import { relatedIndex } from "./templates/related.ts";
-import { INDEXNOW_KEY, rssFile } from "./feed.ts";
+import { INDEXNOW_KEY, dailyFile, newsSitemapFile, rssFile } from "./feed.ts";
 import { renderArchive, renderNotFound } from "./templates/archive.ts";
 import { renderFront } from "./templates/front.ts";
+import { SECTION_PAGES, renderSectionPage, sectionPageStories } from "./templates/section.ts";
 import { renderStandards } from "./templates/standards.ts";
 import { renderAbout, renderCorrections, renderPrivacy, renderSources } from "./templates/pages.ts";
 import type { SiteCtx } from "./templates/layout.ts";
@@ -164,7 +165,10 @@ ${html}
 
 /archive/*
 ${html}
-
+${SECTION_PAGES.map((id) => `
+/${id}/*
+${html}
+`).join("")}
 /404.html
 ${html}
 
@@ -180,10 +184,10 @@ ${html}
 const INFO_PATHS = ["/about/", "/standards/", "/sources/", "/corrections/", "/privacy/"];
 
 /** Every public page, for search engines, dated by its edition's publication time. */
-function sitemapFile(editions: Edition[], latest: Edition): string {
+function sitemapFile(editions: Edition[], latest: Edition, sections: { path: string; ed: Edition }[]): string {
   const url = (p: string, ed: Edition) =>
     `  <url><loc>${esc(SITE_ORIGIN + p)}</loc><lastmod>${new Date(ed.publishedAt).toISOString()}</lastmod></url>`;
-  const urls = [url("/", latest), url("/archive/", latest), ...INFO_PATHS.map((p) => url(p, latest))];
+  const urls = [url("/", latest), url("/archive/", latest), ...sections.map((s) => url(s.path, s.ed)), ...INFO_PATHS.map((p) => url(p, latest))];
   for (const ed of editions) {
     if (ed.id !== latest.id) urls.push(url(editionPath(ed.id), ed));
     for (const s of ed.stories) urls.push(url(storyPath(ed.id, s.id), ed));
@@ -213,7 +217,8 @@ export async function buildSite(opts: BuildOptions): Promise<BuildResult> {
   const assets = await writeAssets(opts.outDir);
   const latest = editions[editions.length - 1];
   const sample = editions.some((e) => e.fixture === true);
-  const ctx: SiteCtx = { editions, latest, sample, ...assets, related: relatedIndex(editions) };
+  const sectionPages = SECTION_PAGES.flatMap((id) => sectionPageStories(editions, id) ?? []);
+  const ctx: SiteCtx = { editions, latest, sample, ...assets, sectionPages, related: relatedIndex(editions) };
   if (!sample && opts.cards !== false) ctx.cards = await writeCards(opts.outDir, editions);
 
   let pages = 0;
@@ -230,6 +235,10 @@ export async function buildSite(opts: BuildOptions): Promise<BuildResult> {
   }
   await put("index.html", renderFront(latest, ctx, { root: true }));
   await put(path.join("archive", "index.html"), renderArchive(ctx));
+  for (const sec of sectionPages) {
+    await put(path.join(sec.id, "index.html"), renderSectionPage(sec, ctx));
+    if (!sample) await writeFile(path.join(opts.outDir, sec.id, "feed.xml"), rssFile(editions, sec));
+  }
   await put(path.join("standards", "index.html"), renderStandards(ctx));
   await put(path.join("corrections", "index.html"), renderCorrections(ctx));
   await put(path.join("about", "index.html"), renderAbout(ctx));
@@ -237,10 +246,12 @@ export async function buildSite(opts: BuildOptions): Promise<BuildResult> {
   await put(path.join("sources", "index.html"), renderSources(ctx));
   await put("404.html", renderNotFound(ctx));
   // Fixture builds (invented stories) stay out of search; real editions are open to it.
-  const robots = sample ? "User-agent: *\nDisallow: /\n" : `User-agent: *\nAllow: /\n\nSitemap: ${SITE_ORIGIN}/sitemap.xml\n`;
+  const robots = sample ? "User-agent: *\nDisallow: /\n" : `User-agent: *\nAllow: /\n\nSitemap: ${SITE_ORIGIN}/sitemap.xml\nSitemap: ${SITE_ORIGIN}/news-sitemap.xml\n`;
   await writeFile(path.join(opts.outDir, "robots.txt"), robots);
   if (!sample) {
-    await writeFile(path.join(opts.outDir, "sitemap.xml"), sitemapFile(editions, latest));
+    await writeFile(path.join(opts.outDir, "sitemap.xml"), sitemapFile(editions, latest, sectionPages.map((s) => ({ path: s.path, ed: s.days[0].ed }))));
+    await writeFile(path.join(opts.outDir, "news-sitemap.xml"), newsSitemapFile(editions));
+    await writeFile(path.join(opts.outDir, "daily.xml"), dailyFile(editions));
     await writeFile(path.join(opts.outDir, "feed.xml"), rssFile(editions));
     await writeFile(path.join(opts.outDir, `${INDEXNOW_KEY}.txt`), INDEXNOW_KEY);
   }

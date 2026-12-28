@@ -248,4 +248,14 @@
     );
     links.forEach((_, id) => { const el = document.getElementById(id); if (el) io.observe(el); });
   }
+
+  // ---- share: the phone's own share menu, where the browser has one ----
+  if (navigator.share) {
+    document.querySelectorAll("[data-share]").forEach((b) => {
+      b.hidden = false;
+      b.addEventListener("click", () => {
+        navigator.share({ title: b.getAttribute("data-share-title"), url: b.getAttribute("data-share") }).catch(() => { /* closed without sharing */ });
+      });
+    });
+  }
 })();

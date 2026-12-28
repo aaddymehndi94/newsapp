@@ -15,6 +15,8 @@ export interface SiteCtx {
   /** Editions whose stories have their own share card at /og/<edition>/<story>.png. */
   cards?: Set<string>;
   /** Our earlier stories on the same running story (site/templates/related.ts). */
+  /** Sections and cities that have their own page (site/templates/section.ts). */
+  sectionPages?: { id: string; name: string; path: string }[];
   related?: (ed: Edition, s: Story) => { ed: Edition; s: Story }[];
 }
 
@@ -37,6 +39,8 @@ export interface ShareMeta {
   section?: string;
   /** schema.org data for the page, written as JSON-LD. */
   jsonLd?: Record<string, unknown>;
+  /** Where the page sits in the site, as a second JSON-LD block. */
+  breadcrumb?: Record<string, unknown>;
 }
 
 /**
@@ -74,6 +78,8 @@ export interface PageOpts {
   noindex?: boolean;
   description?: string;
   share?: ShareMeta;
+  /** A feed of this page's own, offered besides the site's. */
+  feed?: { title: string; path: string };
   bodyClass: string;
   bodyAttrs?: Record<string, string>;
   header: string;
@@ -102,7 +108,7 @@ ${o.ctx.sample ? "" : shareTags(o)}
 <meta name="theme-color" content="${THEME_COLORS.light}" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="${THEME_COLORS.dark}" media="(prefers-color-scheme: dark)">
 <link rel="icon" href="/assets/favicon.svg" type="image/svg+xml">
-${o.ctx.sample ? "" : `<link rel="alternate" type="application/rss+xml" title="Measured Edition" href="/feed.xml">`}
+${o.ctx.sample ? "" : `<link rel="alternate" type="application/rss+xml" title="Measured Edition" href="/feed.xml">${o.feed ? `<link rel="alternate" type="application/rss+xml" title="${esc(o.feed.title)}" href="${esc(o.feed.path)}">` : ""}`}
 <script>${HEAD_SCRIPT}</script>
 ${preloads}
 <link rel="stylesheet" href="${o.ctx.css}">
@@ -150,6 +156,7 @@ function shareTags(o: PageOpts): string {
   if (sh.published) tags.push(`<meta property="article:published_time" content="${esc(sh.published)}">`);
   if (sh.modified) tags.push(`<meta property="article:modified_time" content="${esc(sh.modified)}">`);
   if (sh.section) tags.push(`<meta property="article:section" content="${esc(sh.section)}">`);
+  if (sh.breadcrumb) tags.push(`<script type="application/ld+json">${jsonForScript(sh.breadcrumb)}</script>`);
   if (sh.jsonLd) tags.push(`<script type="application/ld+json">${jsonForScript(sh.jsonLd)}</script>`);
   return tags.filter(Boolean).join("\n");
 }
@@ -215,6 +222,7 @@ function footer(ctx: SiteCtx): string {
 <a href="/privacy/">Privacy</a>
 <a href="/feed.xml">RSS feed</a>
 </nav>
+${ctx.sectionPages?.length ? `<nav class="foot-nav foot-sections" aria-label="Sections and cities">${ctx.sectionPages.map((s) => `<a href="${esc(s.path)}">${esc(s.name)}</a>`).join("")}</nav>` : ""}
 </div>
 </footer>`;
 }

@@ -168,7 +168,7 @@ export function tint(sectionId: string): string {
   return `s-${KNOWN_SECTIONS.has(sectionId) ? sectionId : "other"}`;
 }
 
-const FALLBACK_NAMES: Record<string, string> = {
+export const FALLBACK_NAMES: Record<string, string> = {
   india: "India",
   world: "World",
   business: "Business",

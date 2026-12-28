@@ -201,6 +201,26 @@ describe("buildSite", () => {
     for (const p of ["/", "/archive/", `/e/${latest!.id}/${story.id}/`]) {
       assert.ok(sitemap.includes(`<loc>${ORIGIN}${p}</loc>`), `sitemap lists ${p}`);
     }
+
+    // Standing pages for sections and cities, each with its own feed.
+    const india = await readFile(path.join(realOut, "india", "index.html"), "utf8");
+    assert.ok(india.includes(`<link rel="canonical" href="${ORIGIN}/india/">`));
+    assert.match(india, /application\/rss\+xml" title="Measured Edition: India" href="\/india\/feed\.xml"/);
+    assert.ok(sitemap.includes(`<loc>${ORIGIN}/india/</loc>`));
+    assert.match(await readFile(path.join(realOut, "india", "feed.xml"), "utf8"), /<item>/);
+    assert.match(front, /class="foot-nav foot-sections"[^>]*>.*href="\/india\/"/);
+    assert.match(headers, /^\/india\/\*$/m);
+
+    // The news sitemap holds recent stories only, and the daily feed one item an edition.
+    const news = await readFile(path.join(realOut, "news-sitemap.xml"), "utf8");
+    assert.ok(news.includes(`<loc>${ORIGIN}/e/${latest!.id}/${story.id}/</loc>`));
+    assert.match(news, /<news:publication_date>\d{4}-/);
+    assert.match(robots, /news-sitemap\.xml/);
+    const daily = await readFile(path.join(realOut, "daily.xml"), "utf8");
+    assert.equal(daily.split(`<guid isPermaLink="true">${ORIGIN}/e/${latest!.id}/</guid>`).length, 2);
+
+    // Sharing: a plain link that needs no script, carrying the headline and the address.
+    assert.ok(article.includes(`https://wa.me/?text=`) && article.includes(encodeURIComponent(`${ORIGIN}/e/${latest!.id}/${story.id}/`)));
   });
 
   it("labels fixture builds as invented on every page", async () => {
