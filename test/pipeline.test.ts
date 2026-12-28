@@ -532,6 +532,11 @@ test("deals: rows must match their report; candidates come from startup feeds an
     new Map([["d0", a], ["d1", b]]),
   );
   assert.deepEqual(got.deals.map((d) => [d.company, d.amount, d.by, d.url]), [["Unmannd", "$5 million", "Speciale", "https://x/a"]]);
+  // A deal someone is only weighing isn't one; a done deal whose headline looks ahead still is.
+  const one = (title: string, company: string, amount: string) =>
+    cleanDeals({ deals: [{ item: "d0", company, kind: "funding", amount, what: "", by: "" }], programmes: [] }, new Map([["d0", { id: "z", title, summary: "", link: "https://x/z", outlet: "Mint" } as never]])).deals.map((d) => d.amount);
+  assert.deepEqual(one("SMBC to raise Yes Bank stake above 51%: why Japan's banks are eyeing Indian lenders for 1.3 trillion yen", "Yes Bank", "1.3 trillion yen"), []);
+  assert.deepEqual(one("Kairus raises INR 2.41 Crore, eyes expansion", "Kairus", "INR 2.41 Crore"), ["₹2.41 crore"]);
   assert.deepEqual(got.programmes, []);
   const c = dealCandidates([a, a, it("p", "A press release", { tier: "corroborate" }), it("m", "Tata buys a stake in a chip maker", { sectionHint: "business" }), it("g", "GST council meets", { sectionHint: "business" })]);
   assert.deepEqual(c.map((x) => x.id), ["a", "m"]);

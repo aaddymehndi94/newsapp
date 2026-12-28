@@ -34,6 +34,8 @@ export class CostMeter {
   byModel: Record<string, number> = {};
   /** By kind of request, from the custom id: editor, story, revise, translate, tech, deals. */
   byStage: Record<string, number> = {};
+  /** The part of byStage paid at full price: calls made directly, or re-made after a batch ran late. */
+  fullPrice: Record<string, number> = {};
   add(model: string, u: Usage, batch: boolean, customId = "other"): number {
     const p = PRICES[model] ?? { in: 4, out: 20, cacheRead: 0.2 };
     const k = batch ? 0.5 : 1;
@@ -49,6 +51,7 @@ export class CostMeter {
     this.byModel[model] = (this.byModel[model] ?? 0) + cost;
     const stage = customId.split("_")[0];
     this.byStage[stage] = (this.byStage[stage] ?? 0) + cost;
+    if (!batch) this.fullPrice[stage] = (this.fullPrice[stage] ?? 0) + cost;
     return cost;
   }
 }

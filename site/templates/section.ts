@@ -55,7 +55,7 @@ export function sectionPageStories(editions: Edition[], id: string): SectionStor
 
 export function renderSectionPage(sec: SectionStories, ctx: SiteCtx): string {
   const [title, about] = TITLES[sec.id] ?? (isCity(sec.id) ? [`${sec.name} news today`, `${sec.name}’s own news: civic issues, transport, water, housing, jobs, schools and hospitals`] : [`${sec.name} news`, sec.name]);
-  const sentence = `${about}. Each story is written from several outlets’ reporting, with every source linked.`;
+  const sentence = `${about}. Each story is written with AI from the outlets credited on it, with every source linked.`;
   const url = `${SITE_ORIGIN}${sec.path}`;
   const all = sec.days.flatMap((d) => d.stories.map((s) => ({ ed: d.ed, s })));
   const main = `<div class="wrap section-page">

@@ -11,6 +11,10 @@ import { log } from "../util.ts";
 const DEAL = /\b(rais(?:es?|ed|ing)|funding|seed|pre-seed|series [a-h]\b|acqui(?:res?|red|sition)|buys?|merg(?:er|es?|ed)|stake|ipo|drhp|valuation|venture|accelerator|incubator|grants?|startups?|start-ups?|fund of funds)\b/i;
 /** Share tips and price moves, which use the same words. */
 const SHARE_TALK = /\b(shares?|stocks?|share price|futures|buyback|upper circuit)\b/i;
+/** A headline about a deal that may happen, unless it also says one has. On 28 Dec 2026 the list gave
+ *  a stake a Japanese bank was only weighing as an acquisition. */
+const TALKS = /\b(in talks|talks to|may|might|could|weigh(?:s|ing)?|consider(?:s|ing)?|eye(?:s|ing)?|mull(?:s|ing)?|likely|plans? to|look(?:s|ing) to|explor(?:es?|ing)|reportedly|set to|seeks?|seeking)\b/i;
+const DONE = /\b(raises|raised|nets|secures|secured|bags|closes|closed|acquires|acquired|buys|bought|completes|completed|launches|launched|files|filed|shuts|merges|merged)\b/i;
 const KINDS = ["funding", "acquisition", "ipo", "fund", "shutdown"] as const;
 
 /** Reports that could hold a deal: the startup feeds, and business news whose headline names one. */
@@ -31,6 +35,7 @@ deals: one entry for each real, newly reported funding round, acquisition or mer
 - kind: funding, acquisition, ipo, fund or shutdown.
 - amount: exactly as printed ("$5 million", "₹20 crore"); "" when not given. Never convert or work one out.
 - what: at most 14 plain words on what the company does ("makes drones for the armed forces"). No marketing words. "" when the report doesn't say.
+An offer, stake or round that is only being weighed, discussed or planned is not a deal, however big: leave it out.
 - by: who led the round, or who bought it; "" when not given.
 
 programmes: accelerators, grants, challenges, fellowships and government schemes that someone building a company could apply to or use now; at most 5. Only when the report says it is open or newly announced. Skip any whose deadline has passed.
@@ -55,6 +60,9 @@ export interface RawDeals {
   programmes: { item: string; name: string; what: string; deadline: string }[];
 }
 
+/** "Rs 29.06 crore" and "inr 2.41 Crore" the way the rest of the paper prints them. */
+const rupees = (s: string) => s.replace(/\b(?:rs\.?|inr)\s*(?=\d)/i, "₹").replace(/\b(crore|lakh|million|billion)\b/gi, (w) => w.toLowerCase());
+
 /** Rows held to their report: a real id, the name and every figure in it, no company twice. */
 export function cleanDeals(raw: RawDeals, byAlias: Map<string, FeedItem>): { deals: DealItem[]; programmes: ProgrammeItem[] } {
   const given = (it: FeedItem) => [it.title, it.summary];
@@ -65,13 +73,14 @@ export function cleanDeals(raw: RawDeals, byAlias: Map<string, FeedItem>): { dea
     const it = byAlias.get(d.item.trim());
     const company = d.company.trim();
     if (!it || !company || !named(it, company) || seen.has(company.toLowerCase()) || !(KINDS as readonly string[]).includes(d.kind)) continue;
+    if (TALKS.test(it.title) && !DONE.test(it.title)) continue;
     if (findNumberProblems([d.amount, d.what, d.by].join(" "), given(it)).length) continue;
     // Small amounts slip past the figure check, so an amount must also be printed as given.
     const amount = d.amount.trim();
     const digits = amount.match(/\d[\d,.]*\d|\d/)?.[0];
     if (amount && (!digits || !given(it).join(" ").includes(digits))) continue;
     seen.add(company.toLowerCase());
-    deals.push({ company, kind: d.kind as DealItem["kind"], ...(amount ? { amount } : {}), what: d.what.trim(), ...(d.by.trim() ? { by: d.by.trim() } : {}), url: it.link, outlet: it.outlet });
+    deals.push({ company, kind: d.kind as DealItem["kind"], ...(amount ? { amount: rupees(amount) } : {}), what: d.what.trim(), ...(d.by.trim() ? { by: d.by.trim() } : {}), url: it.link, outlet: it.outlet });
   }
   const programmes: ProgrammeItem[] = [];
   for (const p of raw.programmes) {

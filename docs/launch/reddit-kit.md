@@ -29,8 +29,8 @@ I read six or seven news sites every day to get a balanced picture of what happe
 the world. So I built the edition I wanted: measurededition.com.
 
 Every morning at 5 am IST it reads about 150 outlets' public feeds, picks the day's stories, and
-writes each one from several outlets' reporting (left, centre and right), with every source linked
-and its leaning shown. Outlets with the same owner count as one, and a story can't rest on a single
+writes most of them from several outlets' reporting (left, centre and right), with every source
+linked and its leaning shown. A story only one outlet has says so. Outlets with the same owner count as one, and a story can't rest on a single
 outlet whose owner has an interest in it.
 
 The writing is done by AI (Claude), and code checks it before it goes out: a story with a number

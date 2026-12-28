@@ -129,7 +129,7 @@ export interface Edition {
   lead: string[];
   sections: EditionSection[];
   stories: Story[];
-  stats: { feedsScanned: number; itemsSeen: number; pagesRead: number; costUsd: number; costByStage?: Record<string, number>; feedsTried?: number; feedsFailed?: string[]; windowHours?: number; coverageAdded?: Record<string, string[]>; translated?: number; languageCredits?: number };
+  stats: { feedsScanned: number; itemsSeen: number; pagesRead: number; costUsd: number; costByStage?: Record<string, number>; costFullPrice?: Record<string, number>; feedsTried?: number; feedsFailed?: string[]; windowHours?: number; coverageAdded?: Record<string, string[]>; translated?: number; languageCredits?: number };
   /** Data panels (weather, markets, deals, tech lists, films) shown inside their sections. */
   panels?: Panels;
   /** Fixtures only (not part of the pipeline contract): marks invented sample content. */

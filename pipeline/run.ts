@@ -545,6 +545,7 @@ async function main() {
       pagesRead: okPages,
       costUsd: Math.round(meter.total * 1000) / 1000,
       costByStage: Object.fromEntries(Object.entries(meter.byStage).map(([k, v]) => [k, Math.round(v * 1000) / 1000])),
+      costFullPrice: Object.fromEntries(Object.entries(meter.fullPrice).map(([k, v]) => [k, Math.round(v * 1000) / 1000])),
       // For the morning check: GitHub shows run logs only to signed-in accounts.
       feedsTried: gathered.stats.feedsTried,
       feedsFailed: (gathered.stats.failed ?? []).map((f) => `${f.id} (${[f.status || "", f.note].filter(Boolean).join(" ")})`),
