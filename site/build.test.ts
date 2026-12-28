@@ -223,6 +223,14 @@ describe("buildSite", () => {
     assert.ok(article.includes(`https://wa.me/?text=`) && article.includes(encodeURIComponent(`${ORIGIN}/e/${latest!.id}/${story.id}/`)));
   });
 
+  it("shows a GitHub project's gain today and the year of an old one, and says how the list was made", async () => {
+    const { techPanel } = await import("./templates/panels.ts");
+    const repo = { name: "a/b", url: "https://github.com/a/b", stars: 16000, perDay: 604, createdAt: "2015-02-18T00:00:00Z", what: "A solver." };
+    const panel = (r: object) => techPanel({ fetchedAt: "2026-12-29T00:00:00Z", repos: [r as typeof repo], models: [], tools: [] });
+    assert.match(panel({ ...repo, today: 604 }), /up 604 in a day.*since 2015[\s\S]*hadn’t listed/);
+    assert.match(panel({ ...repo, createdAt: "2026-12-27T00:00:00Z" }), /about 604 a day.*2 days old[\s\S]*under a month old/);
+  });
+
   it("labels fixture builds as invented on every page", async () => {
     for (const f of await htmlFiles(outDir)) {
       assert.ok((await readFile(f, "utf8")).includes(`class="sample-banner"`), `${f} lacks the sample banner`);

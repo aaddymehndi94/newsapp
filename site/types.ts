@@ -208,8 +208,10 @@ export interface RepoItem {
   name: string;
   url: string;
   stars: number;
-  /** Average stars a day since it was created. */
+  /** Stars a day: gained today when `today` is set, else its average since it was created. */
   perDay?: number;
+  /** Stars gained in the day before the edition, from GitHub's trending page. */
+  today?: number;
   language?: string;
   createdAt: string;
   what: string;

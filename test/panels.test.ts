@@ -169,6 +169,35 @@ test("GitHub repos: fast risers only, with forks, fastest first", async () => {
     r("b/rocket", 1200, 90, 2), // listed by both searches
   ], now);
   assert.deepEqual(out.map((x) => [x.full_name, x.perDay]), [["b/rocket", 600], ["a/steady", 150]]);
+  // Today's gain, not the average since launch, sets the pace; an old project can rise, one we
+  // listed lately is left out, and an early hit that has gone quiet drops.
+  const now2 = vetRepos([r("old/riser", 40000, 3000, 2000), r("a/steady", 3000, 200, 20), r("b/rocket", 1200, 90, 2), r("was/hot", 45000, 3000, 14)], now, new Map([["old/riser", 1800], ["was/hot", 60]]), new Set(["b/rocket"]));
+  assert.deepEqual(now2.map((x) => [x.full_name, x.perDay, x.today]), [["old/riser", 1800, 1800], ["a/steady", 150, undefined]]);
+});
+
+test("GitHub trending: names and today's stars are read from the page", async () => {
+  const { parseTrending } = await import("../pipeline/panels/tech.ts");
+  const row = (name: string, stars: string) => `<article class="Box-row"><h2 class="h3 lh-condensed"><a data-x="1" href="/${name}" class="Link"><span>o /</span> r</a></h2><p class="col-9">d</p><a href="/${name}/stargazers">9,999</a><span class="d-inline-block float-sm-right">${stars}</span></article>`;
+  assert.deepEqual(parseTrending(`<div>${row("Thysrael/Horizon", "<svg></svg> 1,851 stars today")}${row("a/one", "1 star today")}${row("b/none", "")}</div>`), [{ name: "Thysrael/Horizon", today: 1851 }, { name: "a/one", today: 1 }]);
+});
+
+test("GitHub list: most useful first, two of a kind at most, dropped ones out", async () => {
+  const { pickRepos } = await import("../pipeline/panels/tech.ts");
+  const x = (name: string, perDay: number, area: string, use: number, keep = true) => ({ row: { name, perDay }, note: { what: "w", area, use, keep } });
+  const out = pickRepos([x("a1", 900, "ai-agent", 2), x("a2", 800, "ai-agent", 3), x("a3", 700, "ai-agent", 3), x("h", 120, "hardware", 3), x("joke", 5000, "other", 1), x("bad", 9000, "app", 3, false)]);
+  assert.deepEqual(out.map((r) => r.name), ["a2", "a3", "h", "joke"]);
+});
+
+test("GitHub list: projects in recent editions, this morning's included, count as shown", async () => {
+  const fs = await import("node:fs");
+  const os = await import("node:os");
+  const path = await import("node:path");
+  const { shownRepos } = await import("../pipeline/panels/tech.ts");
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "shown-"));
+  for (const [id, name] of [["2026-12-01-am", "Old/One"], ["2026-12-27-am", "A/Yesterday"], ["2026-12-28-am", "b/morning"], ["2026-12-28-pm", "c/self"]])
+    fs.writeFileSync(path.join(dir, `${id}.json`), JSON.stringify({ panels: { tech: { repos: [{ name }] } } }));
+  assert.deepEqual([...shownRepos(dir, "2026-12-28-pm")].sort(), ["a/yesterday", "b/morning"]);
+  fs.rmSync(dir, { recursive: true });
 });
 
 test("GIFT Nifty: price and previous close from a broker's page, in either wording", async () => {

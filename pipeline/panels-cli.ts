@@ -4,6 +4,7 @@ import path from "node:path";
 import fs from "node:fs";
 import { CostMeter } from "./llm.ts";
 import { gatherPanels } from "./panels/index.ts";
+import { shownRepos } from "./panels/tech.ts";
 import { loadDotEnv, log, readJson, writeJson } from "./util.ts";
 
 const ROOT = path.resolve(path.dirname(new URL(import.meta.url).pathname), "..");
@@ -20,7 +21,7 @@ if (!ed) throw new Error(`cannot read ${file}`);
 
 const meter = new CostMeter();
 // The startup deals come from the edition's own gather, which isn't kept: those stay as they are.
-const fresh = await gatherPanels({ meter, marketsDir: path.join(ROOT, "data/markets"), items: [], today: id.slice(0, 10) });
+const fresh = await gatherPanels({ meter, marketsDir: path.join(ROOT, "data/markets"), items: [], today: id.slice(0, 10), shownRepos: shownRepos(dir, id) });
 const panels = { ...(ed.panels as object | undefined), ...fresh };
 if (argv.includes("--dry")) {
   console.log(JSON.stringify(panels, null, 1));

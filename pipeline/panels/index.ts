@@ -10,7 +10,7 @@ import { marketsPanel } from "./markets.ts";
 import { techPanel } from "./tech.ts";
 import { weatherPanel } from "./weather.ts";
 
-export async function gatherPanels(opts: { meter: CostMeter; marketsDir: string; items: FeedItem[]; today: string }): Promise<Panels> {
+export async function gatherPanels(opts: { meter: CostMeter; marketsDir: string; items: FeedItem[]; today: string; shownRepos?: Set<string> }): Promise<Panels> {
   const safe = async <T>(name: string, p: () => Promise<T | undefined>): Promise<T | undefined> => {
     try {
       return await p();
@@ -23,7 +23,7 @@ export async function gatherPanels(opts: { meter: CostMeter; marketsDir: string;
     safe("weather", weatherPanel),
     safe("markets", () => marketsPanel(opts.marketsDir)),
     safe("startups", () => dealsPanel(opts.items, opts.today, opts.meter)),
-    safe("tech", () => techPanel(opts.meter)),
+    safe("tech", () => techPanel(opts.meter, opts.shownRepos)),
     safe("culture", culturePanel),
   ]);
   const panels: Panels = {};

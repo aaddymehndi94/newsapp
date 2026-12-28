@@ -18,6 +18,7 @@ import { applyTranslations, isForeign, translateTitles } from "./translate.ts";
 import { type ImageCandidate, type StoryImage, chooseOutletImage, wikimediaImage } from "./images.ts";
 import { type VideoItem, gatherVideos } from "./videos.ts";
 import { gatherPanels } from "./panels/index.ts";
+import { shownRepos } from "./panels/tech.ts";
 import type { Panels } from "../site/types.ts";
 import { istParts, loadDotEnv, log, mapLimit, readJson, slugify, writeJson } from "./util.ts";
 
@@ -461,7 +462,7 @@ async function main() {
   // 7. Data panels (weather, markets, startup deals, AI & software lists, films)
   let panels = cached<Panels>("panels.json");
   if (!panels) {
-    panels = await gatherPanels({ meter, marketsDir: path.join(ROOT, "data/markets"), items: [...gathered.items, ...(gathered.library ?? [])], today: date });
+    panels = await gatherPanels({ meter, marketsDir: path.join(ROOT, "data/markets"), items: [...gathered.items, ...(gathered.library ?? [])], today: date, shownRepos: shownRepos(EDITIONS, editionId) });
     writeJson(path.join(WORK, "panels.json"), panels);
   }
 

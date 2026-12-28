@@ -193,6 +193,7 @@ export function marketsPanel(p: MarketsPanel): string {
 
 function ageDays(iso: string, now: string): string {
   const d = Math.max(0, Math.round((Date.parse(now) - Date.parse(iso)) / 86400e3));
+  if (d >= 60) return `since ${iso.slice(0, 4)}`;
   return d <= 0 ? "new today" : d === 1 ? "1 day old" : `${d} days old`;
 }
 
@@ -215,7 +216,7 @@ export function techPanel(p: TechPanel): string {
   const lists: string[] = [];
   if (p.repos.length)
     lists.push(`<section class="tl" aria-labelledby="tl-gh"><h3 class="panel-title" id="tl-gh">Rising fast on GitHub</h3>
-<ul>${p.repos.map((r) => techItem(r.name, r.url, r.what, [`${compact(r.stars)} stars`, ...(r.perDay ? [`about ${compact(r.perDay)} a day`] : []), ...(r.language ? [esc(r.language)] : []), ageDays(r.createdAt, p.fetchedAt)])).join("\n")}</ul></section>`);
+<ul>${p.repos.map((r) => techItem(r.name, r.url, r.what, [`${compact(r.stars)} stars`, ...(r.today ? [`up ${compact(r.today)} in a day`] : r.perDay ? [`about ${compact(r.perDay)} a day`] : []), ...(r.language ? [esc(r.language)] : []), ageDays(r.createdAt, p.fetchedAt)])).join("\n")}</ul></section>`);
   if (p.models.length)
     lists.push(`<section class="tl" aria-labelledby="tl-hf"><h3 class="panel-title" id="tl-hf">Trending on Hugging Face</h3>
 <ul>${p.models.map((m) => techItem(m.name, m.url, m.what, [`${compact(m.likes)} likes`, ...(m.downloads > 0 ? [`${compact(m.downloads)} downloads`] : [])])).join("\n")}</ul></section>`);
@@ -225,7 +226,7 @@ export function techPanel(p: TechPanel): string {
   if (!lists.length) return "";
   return `<div class="panel panel--tech">
 <div class="tl-grid">${lists.join("\n")}</div>
-<p class="panel-note">From GitHub (repositories under a month old gaining the most stars a day, with spam and piracy screened out), Hugging Face’s trending list and Hacker News “Show HN” posts. The one-line descriptions are ours.</p>
+<p class="panel-note">From GitHub (${p.repos.some((r) => r.today) ? "projects gaining stars fastest that we hadn’t listed in the two weeks before" : "repositories under a month old gaining the most stars a day"}, with spam and piracy screened out), Hugging Face’s trending list and Hacker News “Show HN” posts. The one-line descriptions are ours.</p>
 </div>`;
 }
 
