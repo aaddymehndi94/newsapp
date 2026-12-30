@@ -80,29 +80,7 @@
   --r-pic: 10px;
   --r-thumb: 8px;
 }
-@media (prefers-color-scheme: dark) {
-  :root:not([data-theme="light"]) {
-    color-scheme: dark;
-    --bg: #111111;
-    --surface: #1b1b1b;
-    --surface-2: #262626;
-    --chip: #222222;
-    --chip-hover: #2e2e2e;
-    --ink: #f3f3f3;
-    --ink-2: #cbcbcb;
-    --ink-3: #9d9d9d;
-    --rule: #2a2a2a;
-    --rule-strong: #474747;
-    --accent: #f25a66;
-    --accent-fill: #d0283a;
-    --focus: #f25a66;
-    --sel: rgb(242 90 102 / 0.3);
-    --shade: 0 1px 2px rgb(0 0 0 / 0.5), 0 6px 16px rgb(0 0 0 / 0.45);
-    --img-filter: brightness(0.93);
-    --up: #4cc27a;
-    --down: #f25a66;
-  }
-}
+/* Light is the default for everyone; dark only when the reader picks it. */
 :root[data-theme="dark"] {
   color-scheme: dark;
   --bg: #111111;
@@ -210,39 +188,43 @@ main:focus { outline: none; }
 .icon { flex: none; }
 
 /* ---------- front masthead ---------- */
-.masthead { padding-top: max(14px, env(safe-area-inset-top)); }
-.mast-row { display: flex; align-items: center; justify-content: space-between; gap: 16px; }
+/* Two short lines on phones; one line from 960px. */
+.masthead { padding-top: env(safe-area-inset-top); }
+.mast-row {
+  display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 0 12px;
+  grid-template-areas: "mark theme" "line links";
+  padding-top: 8px; padding-bottom: 8px;
+  font-size: 0.84375rem; line-height: 1.4; color: var(--ink-3);
+}
+.masthead .wordmark { grid-area: mark; }
+.masthead .theme-toggle { grid-area: theme; justify-self: end; }
 .wordmark {
-  /* "Measured Edition" stays on one line: 34px from 354px wide, scaling to ~31px at 320px. */
-  font: 700 clamp(1.75rem, 9.6vw, 2.125rem)/1 var(--serif);
+  font: 700 1.5rem/1 var(--serif);
   font-variation-settings: "opsz" 60;
   letter-spacing: -0.02em;
   white-space: nowrap;
 }
 .wordmark a, a.wordmark { color: var(--ink); text-decoration: none; }
-.tagline { padding-top: 6px; font: 400 0.875rem/1.45 var(--sans); color: var(--ink-2); text-wrap: pretty; }
-.tagline a { color: var(--ink); font-weight: 600; text-decoration: underline; text-decoration-color: var(--rule-strong); text-underline-offset: 3px; white-space: nowrap; }
-.tagline a:hover { text-decoration-color: currentColor; }
-.mast-sub {
-  display: flex; align-items: baseline; justify-content: space-between; gap: 12px;
-  padding-top: 8px; padding-bottom: 12px;
-  font-size: 0.84375rem; line-height: 1.4; color: var(--ink-3);
-}
-.edition-line { display: flex; flex-wrap: wrap; gap: 0 6px; min-width: 0; }
+.edition-line { grid-area: line; display: flex; flex-wrap: wrap; gap: 0 6px; min-width: 0; }
 .edition-line strong { color: var(--ink); font-weight: 700; }
 .edition-line > * + *::before { content: "·"; margin-right: 6px; color: var(--ink-3); }
-.mast-links { display: flex; gap: 16px; flex: none; }
+.mast-links { grid-area: links; display: flex; gap: 16px; }
 .mast-link {
   color: var(--ink); font-weight: 600; text-decoration: underline;
   text-decoration-color: var(--rule-strong); text-underline-offset: 3px;
 }
 .mast-link:hover { text-decoration-color: currentColor; }
 .date-long { display: none; }
-@media (min-width: 600px) {
-  .wordmark { font-size: 2.75rem; }
+/* Too narrow for the time beside the date: leave it out rather than wrap it onto its own line. */
+@media (max-width: 389px) { .edition-time { display: none; } }
+@media (min-width: 680px) {
   .date-long { display: inline; }
   .date-short { display: none; }
-  .mast-sub { font-size: 0.875rem; }
+  .mast-row { font-size: 0.875rem; }
+}
+@media (min-width: 960px) {
+  .masthead .wordmark { font-size: 1.75rem; }
+  .mast-row { grid-template-columns: auto minmax(0, 1fr) auto auto; grid-template-areas: "mark line links theme"; column-gap: 20px; }
 }
 
 /* ---------- section tabs ---------- */
@@ -685,6 +667,7 @@ a.meta-section { text-decoration: none; }
 a.meta-section:hover { text-decoration: underline; text-underline-offset: 3px; }
 .share-row { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 28px; }
 .ed-card {
+  position: relative;
   display: grid; grid-template-columns: clamp(104px, 30%, 160px) minmax(0, 1fr); gap: 14px; align-items: start;
   padding: 14px 0; border-top: 1px solid var(--rule);
 }

@@ -72,7 +72,7 @@ edition, which is the point.
 - Your city: the reader picks a city once in the city section and it's remembered in the browser
   (nothing sent anywhere). The section and its tab then show only that city, and Weather lists it
   first. With no pick, or no JavaScript, every city shows. City stories never lead the edition.
-- Light and dark themes; follows the system by default, with one toggle.
+- Light and dark themes; light by default for everyone, with one toggle that is remembered.
 - Works without JavaScript.
 
 ## Brand Commitments

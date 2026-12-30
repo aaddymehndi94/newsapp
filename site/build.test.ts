@@ -324,3 +324,22 @@ it("shows the day's deals and programmes in Startups & Deals, even with no story
   assert.match(html, /Apply by January 31/);
   assert.doesNotMatch(html, /Bad link/);
 });
+
+it("keeps each card's whole-card link inside its own card", async () => {
+  // .stretch::after covers the nearest positioned ancestor. When .ed-card wasn't one, every
+  // edition on /archive/ covered the whole first screen and all clicks went to the oldest.
+  const css = await readFile(path.join(path.dirname(fileURLToPath(import.meta.url)), "assets/site.css"), "utf8");
+  for (const card of ["card", "ed-card"]) {
+    assert.match(css, new RegExp(`^\\.${card} \\{[^}]*position: relative`, "m"), `.${card} must be positioned`);
+  }
+});
+
+it("opens in the light theme unless the reader has chosen dark", async () => {
+  const dir = path.join(path.dirname(fileURLToPath(import.meta.url)), "assets");
+  for (const f of ["site.css", "site.js"]) {
+    assert.doesNotMatch(await readFile(path.join(dir, f), "utf8"), /prefers-color-scheme/, f);
+  }
+  const html = await readFile(path.join(outDir, "index.html"), "utf8");
+  assert.doesNotMatch(html, /prefers-color-scheme/);
+  assert.match(html, /<meta name="color-scheme" content="light">/);
+});

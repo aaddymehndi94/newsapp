@@ -30,7 +30,7 @@ colors:
 typography:
   wordmark:
     fontFamily: "Source Serif 4, Source Serif Pro, Georgia, Times New Roman, serif"
-    fontSize: "2.125rem"
+    fontSize: "1.5rem"
     fontWeight: 700
     lineHeight: 1
     letterSpacing: "-0.02em"

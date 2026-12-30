@@ -30,7 +30,7 @@ colors:
 typography:
   wordmark:
     fontFamily: "Source Serif 4, Source Serif Pro, Georgia, Times New Roman, serif"
-    fontSize: "2.125rem"
+    fontSize: "1.5rem"
     fontWeight: 700
     lineHeight: 1
     letterSpacing: "-0.02em"
@@ -219,7 +219,7 @@ At night, photos take `brightness(0.93)` so they don't glare.
 **Character:** A bold, newsy serif carries the headlines and the reading, the way NYT and BBC set them. A sturdy grotesk carries everything a news app's chrome would: tabs, meta, section titles, buttons, the footer.
 
 ### Hierarchy
-- **Wordmark** (700, opsz 60, one line, never wraps): "Measured Edition" in the masthead (34px phone, scaling down to about 31px at 320px; 44px from 600px) and the top bar (24px, scaling to about 20px at 320px). The favicon is the same face's bold "M" in white on a #111 rounded square.
+- **Wordmark** (700, opsz 60, one line, never wraps): "Measured Edition" in the masthead (24px; 28px from 960px, where the whole masthead is one line; no tagline) and the top bar (24px, scaling to about 20px at 320px). The favicon is the same face's bold "M" in white on a #111 rounded square.
 - **Story headline** (700, 30 / 38 / 44px at phone / 600px / 1024px, 1.12): the article H1.
 - **Lead headline** (700, 28 / 34 / 40px, 1.14): the edition's lead card.
 - **Feature headline** (700, 23 / 26px, 1.18): the first card of each section.
@@ -361,7 +361,7 @@ node --test 'site/**/*.test.ts'                        # Node 24 needs a glob, n
 | `assets/site.css`, `assets/site.js` | all styling and the progressive script; both are content-hashed at build. |
 | `assets/fonts/` | self-hosted Source Serif 4 (opsz + wght 400–700, roman + italic; Latin plus a small Ext-A + ₹ subset) and Schibsted Grotesk (400–900). OFL licences alongside. |
 
-The theme follows the system. `data-theme="light|dark"` on `<html>` overrides it. That attribute is set by the header toggle (stored in `meridian:theme`) or by `?theme=`, which is not stored and is useful for screenshots. `THEME_COLORS` in `layout.ts` and `PAPER` in `site.js` must match `--bg`.
+The theme is light by default, whatever the system setting. `data-theme="dark"` on `<html>` switches it. That attribute is set by the header toggle (stored in `meridian:theme`) or by `?theme=`, which is not stored and is useful for screenshots. `THEME_COLORS` (light) in `layout.ts` and `PAPER` in `site.js` must match `--bg`.
 
 ## Behaviour (`site.js`, progressive)
 

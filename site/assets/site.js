@@ -19,11 +19,10 @@
     } catch { return []; }
   };
   const reduced = matchMedia("(prefers-reduced-motion: reduce)");
-  const darkMq = matchMedia("(prefers-color-scheme: dark)");
 
   // ---- theme ----
   const PAPER = { light: "#ffffff", dark: "#111111" };
-  const theme = () => doc.getAttribute("data-theme") || (darkMq.matches ? "dark" : "light");
+  const theme = () => doc.getAttribute("data-theme") || "light";
   const syncThemeColor = () => {
     const forced = doc.getAttribute("data-theme");
     document.querySelectorAll('meta[name="theme-color"]').forEach((m) => {
@@ -47,7 +46,6 @@
       syncThemeColor();
       sync();
     });
-    darkMq.addEventListener("change", sync);
   });
 
   // ---- this article: remember it, and make "back" return to the exact spot ----

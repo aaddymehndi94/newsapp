@@ -53,8 +53,8 @@ export const HEAD_SCRIPT =
   `(function(){var d=document.documentElement;d.className+=" js";try{var q=new URLSearchParams(location.search).get("theme"),t=q==="light"||q==="dark"?q:localStorage.getItem("meridian:theme");if(t==="light"||t==="dark")d.setAttribute("data-theme",t);var c=localStorage.getItem("meridian:city");if(/^(${CITIES.map((c) => c.id).join("|")})$/.test(c))d.setAttribute("data-city",c)}catch(e){}` +
   `document.addEventListener("error",function(e){var i=e.target;if(i&&i.tagName==="IMG"){var p=i.closest(".pic");if(p){p.classList.add("is-broken");i.remove()}}},true)})();`;
 
-/** Browser chrome colours; must match --bg in site.css (site.js keeps them in sync on toggle). */
-export const THEME_COLORS = { light: "#ffffff", dark: "#111111" } as const;
+/** Browser chrome colour; must match --bg in site.css (site.js changes it for the dark theme). */
+export const THEME_COLORS = { light: "#ffffff" } as const;
 
 /** The public address. Each page names its own URL here as canonical, so the www and
  * workers.dev copies of the site don't compete with it in search results. */
@@ -104,9 +104,8 @@ ${o.description ? `<meta name="description" content="${esc(o.description)}">` : 
 ${o.ctx.sample ? `<meta name="robots" content="noindex, nofollow">` : o.noindex ? `<meta name="robots" content="noindex">` : ""}
 ${o.canonicalPath && !o.ctx.sample ? `<link rel="canonical" href="${SITE_ORIGIN}${esc(o.canonicalPath)}">` : ""}
 ${o.ctx.sample ? "" : shareTags(o)}
-<meta name="color-scheme" content="light dark">
-<meta name="theme-color" content="${THEME_COLORS.light}" media="(prefers-color-scheme: light)">
-<meta name="theme-color" content="${THEME_COLORS.dark}" media="(prefers-color-scheme: dark)">
+<meta name="color-scheme" content="light">
+<meta name="theme-color" content="${THEME_COLORS.light}">
 <link rel="icon" href="/assets/favicon.svg" type="image/svg+xml">
 ${o.ctx.sample ? "" : `<link rel="alternate" type="application/rss+xml" title="Measured Edition" href="/feed.xml">${o.feed ? `<link rel="alternate" type="application/rss+xml" title="${esc(o.feed.title)}" href="${esc(o.feed.path)}">` : ""}`}
 <script>${HEAD_SCRIPT}</script>
@@ -168,7 +167,7 @@ export function themeToggle(): string {
   return `<button class="icon-btn theme-toggle" type="button" data-theme-toggle aria-label="Switch theme" hidden>${ICON_THEME}<span class="visually-hidden theme-toggle-label">Theme</span></button>`;
 }
 
-/** Masthead for an edition front page: wordmark, theme button, and one edition line. */
+/** Compact masthead for an edition front page: wordmark, edition line, links and theme button. */
 export function frontMasthead(ed: Edition, ctx: SiteCtx): string {
   const sameDay = ctx.editions.filter((e) => e.date === ed.date && e.id !== ed.id);
   const other = sameDay[0];
@@ -178,12 +177,9 @@ export function frontMasthead(ed: Edition, ctx: SiteCtx): string {
   return `<header class="masthead">
 <div class="wrap mast-row">
 <h1 class="wordmark"><a href="/">Measured Edition</a></h1>
-${themeToggle()}
-</div>
-<p class="wrap tagline">The day’s news, each story written with AI from several outlets across the spectrum, every source linked. <a href="/standards/">How it works</a></p>
-<div class="wrap mast-sub">
-<p class="edition-line"><strong>${editionName(ed)}</strong><span><time datetime="${esc(ed.publishedAt)}"><span class="date-long">${esc(longDate(ed.date))}</span><span class="date-short">${esc(shortDate(ed.date))}</span></time></span><span><span class="date-long">Updated </span>${istClock(ed.publishedAt)}</span></p>
+<p class="edition-line"><strong>${editionName(ed)}</strong><span><time datetime="${esc(ed.publishedAt)}"><span class="date-long">${esc(longDate(ed.date))}</span><span class="date-short">${esc(shortDate(ed.date))}</span></time></span><span class="edition-time"><span class="date-long">Updated </span>${istClock(ed.publishedAt)}</span></p>
 <p class="mast-links">${otherLink}<a class="mast-link" href="/archive/">All editions</a></p>
+${themeToggle()}
 </div>
 </header>`;
 }
