@@ -343,3 +343,13 @@ it("opens in the light theme unless the reader has chosen dark", async () => {
   assert.doesNotMatch(html, /prefers-color-scheme/);
   assert.match(html, /<meta name="color-scheme" content="light">/);
 });
+
+it("says which air quality index the weather panel uses, on each city and in the note", async () => {
+  const { weatherPanel } = await import("./templates/panels.ts");
+  const today = { date: "2026-12-30", max: 16, min: 6, code: 3, rainChance: 0 };
+  const delhi = { name: "Delhi", lat: 28.6, lon: 77.2, today };
+  const html = weatherPanel({ fetchedAt: "2026-12-30T00:28:56Z", cities: [{ ...delhi, aqi: { value: 113, category: "Moderate", pm25: 63, pm10: 65 } }] });
+  assert.match(html, /AQI \(India\) 113, moderate/);
+  assert.match(html, /National Air Quality Index/);
+  assert.doesNotMatch(weatherPanel({ fetchedAt: "2026-12-30T00:28:56Z", cities: [delhi] }), /AQI/);
+});

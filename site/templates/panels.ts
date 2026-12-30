@@ -83,12 +83,15 @@ function satellite(p: WeatherPanel): string {
 </figure>`;
 }
 
+/** Which index the "AQI (India)" numbers are: the US one reads differently for the same air. */
+const AQI_NOTE = " AQI (India) is India’s National Air Quality Index, the Central Pollution Control Board’s scale from 0 to 500; lower is cleaner. It is not the US AQI shown by many apps, which usually gives a higher number for the same air. Ours is an estimate from modelled PM2.5 and PM10 levels over 24 hours (CAMS), not a reading from a monitoring station.";
+
 function cityRow(c: WeatherCity): string {
   const w = weatherWords(c.today.code);
   const bits = [esc(w.label)];
   if (c.today.rainChance >= 20) bits.push(`${c.today.rainChance}% chance of rain`);
   const aqi = c.aqi
-    ? `<span class="aqi${c.aqi.value > 200 ? " is-bad" : ""}">Air quality ${num(c.aqi.value)}, ${esc(c.aqi.category.toLowerCase())}</span>`
+    ? `<span class="aqi${c.aqi.value > 200 ? " is-bad" : ""}">AQI (India) ${num(c.aqi.value)}, ${esc(c.aqi.category.toLowerCase())}</span>`
     : "";
   return `<li class="wx-city" data-wx="${esc(c.name.toLowerCase())}">
 <div class="wx-name"><h4>${esc(c.name)}</h4><p>${bits.join(" · ")}</p>${aqi ? `<p>${aqi}</p>` : ""}</div>
@@ -103,7 +106,7 @@ export function weatherPanel(p: WeatherPanel): string {
 <div class="wx-list-wrap">
 <h3 class="panel-title">Today in eight cities</h3>
 <ul class="wx-list">${p.cities.map(cityRow).join("\n")}</ul>
-<p class="panel-note">Forecasts: Open-Meteo. Air quality is India’s AQI worked out from modelled PM2.5 and PM10 levels (CAMS), so treat it as an estimate.</p>
+<p class="panel-note">Forecasts: Open-Meteo.${p.cities.some((c) => c.aqi) ? AQI_NOTE : ""}</p>
 </div>
 ${satellite(p)}
 </div>`;
